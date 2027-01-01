@@ -1,0 +1,90 @@
+<Window x:Class="FntvWin.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="设置" Width="600" Height="730" WindowStartupLocation="CenterOwner" Icon="/Assets/app.ico"
+        Background="{DynamicResource WindowBg}" ResizeMode="NoResize" FontFamily="Microsoft YaHei UI">
+    <Grid Margin="28,22,28,22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="设置" FontSize="24" FontWeight="Bold"/>
+            <TextBlock Text="外观 · 播放与解码 · 缓存" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,6,0">
+                <TextBlock Text="外观" Style="{StaticResource SectionTitle}"/>
+                <Border Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource BorderDim}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Text="界面主题" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="ThemeCombo" Height="36"/>
+                        <TextBlock Text="保存后立即生效：所有已打开窗口同步换肤（含标题栏），并记住你的选择。" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="播放与解码" Style="{StaticResource SectionTitle}" Margin="0,18,0,8"/>
+                <Border Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource BorderDim}" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                    <StackPanel>
+                        <TextBlock Text="解码模式（保存后新开的播放生效）" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="ModeCombo" Height="36">
+                            <ComboBoxItem Content="自动（推荐）：可用 GPU 硬解，失败自动软解 (auto-safe)"/>
+                            <ComboBoxItem Content="指定 GPU 硬解（在下方“GPU 硬解方式”里选择）"/>
+                            <ComboBoxItem Content="CPU 软解：不使用 GPU 解码 (hwdec=no)"/>
+                        </ComboBox>
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="GPU 硬解方式" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,6"/>
+                                <ComboBox x:Name="GpuCombo" Height="36">
+                                    <ComboBoxItem Content="d3d11va（通用，NVIDIA/Intel/AMD）"/>
+                                    <ComboBoxItem Content="nvdec（NVIDIA 专用）"/>
+                                    <ComboBoxItem Content="qsv（Intel Quick Sync）"/>
+                                    <ComboBoxItem Content="dxva2（兼容旧式）"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="渲染后端" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,6"/>
+                                <ComboBox x:Name="VoCombo" Height="36">
+                                    <ComboBoxItem Content="gpu-next（推荐，HDR 更好）"/>
+                                    <ComboBoxItem Content="gpu（兼容回退）"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="首选显卡（可选，mpv d3d11-adapter 名称匹配，如 NVIDIA / Intel；留空=自动）" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,14,0,6" TextWrapping="Wrap"/>
+                        <TextBox x:Name="GpuAdapterBox" Height="36"/>
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="缓存上限 (MiB，64–4096)" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,6"/>
+                                <TextBox x:Name="CacheBox" Height="36"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="默认音量 (0–150)" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,0,0,6"/>
+                                <TextBox x:Name="VolumeBox" Height="36"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="InfoText" Foreground="{DynamicResource TextSecondary}" FontSize="12" TextWrapping="Wrap" Margin="0,14,0,0" LineHeight="19"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Danger}" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="12"/>
+            <Button Content="取消" Style="{StaticResource GhostButton}" Width="96" Height="38" Click="Cancel_Click"/>
+            <Button Content="保存" Style="{StaticResource PrimaryButton}" Width="104" Height="38" Margin="10,0,0,0" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

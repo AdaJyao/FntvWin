@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{C26B646A-83AB-4AF9-AC71-F0553F934833}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FntvWin.Core", "src\FntvWin.Core\FntvWin.Core.csproj", "{F4305E6D-58F7-4AE2-A55D-31C069057500}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FntvWin.Player", "src\FntvWin.Player\FntvWin.Player.csproj", "{7732C8E0-5168-42EB-B36D-39AB2D217F54}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FntvWin.App", "src\FntvWin.App\FntvWin.App.csproj", "{C2A4EE3F-D1C9-4B1A-B2D1-ADB20D2BFEC4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{16598C2C-D705-4F80-9187-8B3F7979326A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FntvProbe", "tools\FntvProbe\FntvProbe.csproj", "{7B22673C-CCA1-4E00-BB03-A107D2714433}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F4305E6D-58F7-4AE2-A55D-31C069057500}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F4305E6D-58F7-4AE2-A55D-31C069057500}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F4305E6D-58F7-4AE2-A55D-31C069057500}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F4305E6D-58F7-4AE2-A55D-31C069057500}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7732C8E0-5168-42EB-B36D-39AB2D217F54}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7732C8E0-5168-42EB-B36D-39AB2D217F54}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7732C8E0-5168-42EB-B36D-39AB2D217F54}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7732C8E0-5168-42EB-B36D-39AB2D217F54}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C2A4EE3F-D1C9-4B1A-B2D1-ADB20D2BFEC4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C2A4EE3F-D1C9-4B1A-B2D1-ADB20D2BFEC4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C2A4EE3F-D1C9-4B1A-B2D1-ADB20D2BFEC4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C2A4EE3F-D1C9-4B1A-B2D1-ADB20D2BFEC4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7B22673C-CCA1-4E00-BB03-A107D2714433}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7B22673C-CCA1-4E00-BB03-A107D2714433}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7B22673C-CCA1-4E00-BB03-A107D2714433}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7B22673C-CCA1-4E00-BB03-A107D2714433}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{F4305E6D-58F7-4AE2-A55D-31C069057500} = {C26B646A-83AB-4AF9-AC71-F0553F934833}
+		{7732C8E0-5168-42EB-B36D-39AB2D217F54} = {C26B646A-83AB-4AF9-AC71-F0553F934833}
+		{C2A4EE3F-D1C9-4B1A-B2D1-ADB20D2BFEC4} = {C26B646A-83AB-4AF9-AC71-F0553F934833}
+		{7B22673C-CCA1-4E00-BB03-A107D2714433} = {16598C2C-D705-4F80-9187-8B3F7979326A}
+	EndGlobalSection
+EndGlobal

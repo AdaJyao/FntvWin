@@ -1,0 +1,18 @@
+# 构建产物
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# 运行时数据 / 日志
+logs/
+data/
+*.log
+
+# 第三方二进制（构建前运行 tools/fetch-mpv.ps1 获取）
+libs/mpv/win-x64/*.dll
+libs/mpv/win-x64/*.exe
+libs/mpv/win-x64/*.a
+libs/mpv/win-x64/include/
+libs/mpv/win-x64/mpv.com
