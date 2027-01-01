@@ -724,3 +724,40 @@ hdr-compute-peak=yes
 - 自签名证书只有在目标机器信任该证书（安装公钥 `.cer` 到“受信任的根证书颁发机构/受信任的发布者”）后才显示有效发布者；未安装的机器（包括公开下载用户）仍会看到“未知发布者”或 SmartScreen 提示，且自签名不积累 SmartScreen 信誉。
 - 公开分发要彻底消除提示需公共 CA 签发的 OV/EV 代码签名证书或 Azure Trusted Signing（需要实名/付费，本次未配置）。
 - 重建签名流程：`dotnet publish ...` → `pwsh tools\sign.ps1 dist\FntvWin\FntvWin.exe dist\FntvWin-0.5.1-win-x64.exe -FromVault` → `Compress-Archive`。
+
+---
+
+## 22. v0.5.2 自动更新（2027-01-01）
+
+### 22.1 设计
+- `FntvWin.Core/UpdateService.cs`：
+  - `CheckLatestAsync()` 优先读取 `https://github.com/AdaJyao/FntvWin/releases/latest/download/update.json`（Release 资产，不消耗 GitHub API 配额），失败回退 `api.github.com/repos/AdaJyao/FntvWin/releases/latest`；版本不高于当前程序集版本时返回 null。
+  - 清单 `update.json`：`version / tag / name / exe_url / size / sha256 / release_url / notes`（仓库根目录保存一份，每个 Release 作为资产上传）。
+  - `DownloadAsync()` 流式下载并报告 0–1 进度；`VerifyUpdateFile()` 校验 SHA256（如清单提供）与签名者证书指纹必须为 `02CEB09167769BD7DD26FEE7F915D8B48DAF7ECC`（`CN=AdaJyao`，不依赖本机信任链）。
+- `FntvWin.App/UpdateInstaller.cs`：判断单文件构建（exe 旁无 `FntvWin.dll`）；把下载文件移到 `%TEMP%\FntvWin-update\v<版本>\FntvWin-new.exe`，生成纯 ASCII PowerShell 脚本 `install-update.ps1` 并隐藏启动（`powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ...`，参数经 `ArgumentList` 传递，避免路径空格问题）：等待当前 pid 退出（最多 90s）→ 重试 40 次把目标 exe 改名 `.old`、移入新 exe → 启动目标 → 清理 `.old`；失败则从临时目录启动新 exe 兜底；过程写入 `update.log`。
+- `SettingsWindow`：新增“更新”分区（当前版本、检查更新按钮、状态文本、进度条、更新说明滚动区、“下载并安装”“打开发布页面”）；窗口 `Loaded` 自动检查一次；下载/校验通过后启动安装器并 `Application.Current.Shutdown()`；目录版只提示打开发布页。
+- `MainWindow`：`Loaded` 时 `CheckUpdateSilentlyAsync()`，发现新版本让顶栏 `UpdateBtn`（主题色）显示 `发现新版本 vX.Y.Z`，点击打开设置窗口。版本 0.5.2（csproj / 页脚）。
+- 仓库根目录新增 `update.json`。
+
+### 22.2 遇到的问题
+- 首次实测时 GitHub 未认证 API 对当前出口 IP 返回 `API rate limit exceeded`，仅用 API 的更新检查拿不到版本 → 改为以 Release 资产 `update.json` 为主通道、API 仅作回退；重新发布 v0.5.2 并上传 `update.json`。
+
+### 22.3 端到端实测
+
+| 项 | 结果 |
+|---|---|
+| 顶栏提示 | 以 `-p:Version=0.5.1 -p:AssemblyVersion=0.5.1.0` 重新发布并签名的单文件测试 exe（独立空目录启动）→ UIA 主界面按钮出现 `[发现新版本 v0.5.2]` |
+| 设置 → 更新 | 点击提示打开设置：`当前版本 v0.5.1`、`发现新版本 v0.5.2（当前 v0.5.1）。`、更新说明文本、`下载并安装` 与 `打开发布页面` 按钮均可见可用 |
+| 下载安装 | 点击“下载并安装”：约 15 秒内完成下载、校验与替换；pid 9784 退出 → `update.log` 记录 `replaced=True`、`launched target` → 新进程 pid 78480 启动，窗口“飞牛影视 · FntvWin”正常响应 |
+| 更新结果 | 目标 exe 哈希 `FADFC6215B7E6BD989AAD93DDA73A84C85C4782C097ADA081A166DD6C84C6DF1` = Release 资产一致；版本 0.5.2；Authenticode `Valid | CN=AdaJyao, O=AdaJyao`；`.old` 与临时下载已清理；新版本顶栏不再显示更新按钮 |
+| 清单通道 | `curl -sL https://github.com/AdaJyao/FntvWin/releases/latest/download/update.json` 返回 v0.5.2 清单（含 exe_url/size/sha256/notes） |
+| 构建 | Debug 0 error（仅既有 WFAC010 提示） |
+
+产物（Release `v0.5.2` 资产，`gh release view` digest 与本地一致）：
+- `FntvWin-0.5.2-win-x64.exe` 116.12 MB — SHA256 `FADFC6215B7E6BD989AAD93DDA73A84C85C4782C097ADA081A166DD6C84C6DF1`
+- `FntvWin-0.5.2-win-x64.zip` 118.09 MB — SHA256 `58C6304509AE1773A1DA33B610EABABC9C03F01A79AC157925A455D670230FDA`
+- `update.json` — SHA256 `983831756C4ACB80514AB2157C13395B87AEC84EFAD2F6F9944F8A3A45FCDF5D`
+
+### 22.4 发布注意
+- 以后每个新版本：构建并签名 exe/zip → 更新仓库根目录 `update.json`（version、tag、exe_url、size、sha256、release_url、notes）→ `gh release create vX.Y.Z <exe> <zip> update.json`。客户端只会从清单指向的资产下载并校验签名证书指纹与 SHA256。
+- 自动替换仅支持单文件 exe；目录版提示前往发布页。手工替换/重签名后 `.old` 残留可手动删除。

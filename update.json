@@ -1,0 +1,10 @@
+{
+  "version": "0.5.2",
+  "tag": "v0.5.2",
+  "name": "FntvWin v0.5.2 — 自动更新",
+  "exe_url": "https://github.com/AdaJyao/FntvWin/releases/download/v0.5.2/FntvWin-0.5.2-win-x64.exe",
+  "size": 121760056,
+  "sha256": "fadfc6215b7e6bd989aad93dda73a84c85c4782c097ada081a166dd6c84c6df1",
+  "release_url": "https://github.com/AdaJyao/FntvWin/releases/tag/v0.5.2",
+  "notes": "### 新增：自动更新\n- 启动后静默检查 GitHub 最新版本；有新版本时主界面顶栏显示「发现新版本 vX.Y.Z」，点击进入「设置 → 更新」。\n- 设置 → 更新：显示当前版本、检查更新、更新说明、打开发布页面；单文件 exe 支持一键「下载并安装」。\n- 下载后校验 SHA256 与签名证书（CN=AdaJyao），通过后由独立脚本替换 exe 并自动重启；目录版（便携文件夹）提示打开发布页面下载新版压缩包。\n- 更新检查优先读取 Release 资产 update.json（releases/latest/download/update.json，不受 GitHub API 限流），API 仅作回退。"
+}

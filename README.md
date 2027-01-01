@@ -1,4 +1,4 @@
-# FntvWin — 飞牛影视 Windows 客户端（v0.5.1）
+# FntvWin — 飞牛影视 Windows 客户端（v0.5.2）
 
 Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（fnOS `trim.media`）媒体库，取**原画直链**在本地用 **GPU / CPU 解码**，NAS 只读文件、**零转码**；播放进度写回 NAS 飞牛影视。
 
@@ -6,7 +6,14 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ![海报墙（午夜蓝主题）](docs/screenshots/library.png)
 
-## 功能（v0.5.1）
+## 功能（v0.5.2）
+
+### 自动更新（v0.5.2）
+- **启动静默检查**：主窗口加载后查询 GitHub 最新版本——优先读取最新 Release 资产 `update.json`（`https://github.com/AdaJyao/FntvWin/releases/latest/download/update.json`，不消耗 GitHub API 配额），失败时回退 `api.github.com/repos/AdaJyao/FntvWin/releases/latest`。有新版本时顶栏出现主题色按钮 `发现新版本 vX.Y.Z`，点击进入设置窗口的“更新”分区；检查失败静默忽略。
+- **设置 → 更新**：显示当前版本，“检查更新”展示最新版本与更新说明（`update.json` 的 `notes`），“打开发布页面”在浏览器打开发布页。
+- **一键下载并安装（单文件 exe）**：下载 `FntvWin-<版本>-win-x64.exe`（显示百分比进度）→ 校验 SHA256 与签名证书指纹（`02CEB091…F7ECC`，`CN=AdaJyao`）→ 由独立 PowerShell 安装脚本（`%TEMP%\FntvWin-update\v<版本>\install-update.ps1`）在当前进程退出后把旧 exe 改名为 `.old`、移入新 exe、启动新版本并清理 `.old` → 应用自动退出重启。数据目录（`%LOCALAPPDATA%\FntvWin` 或便携 `data\`）保持不变。
+- **目录版 / 便携文件夹**：更新分区提示自动安装仅支持单文件 exe，请点“打开发布页面”下载新版压缩包。
+- **更新清单 `update.json`**（仓库根目录 + 每个 Release 作为资产上传）：`{version, tag, name, exe_url, size, sha256, release_url, notes}`。发新版本时同步更新它并上传到 Release。
 
 ### 代码签名（v0.5.1）
 - 发布的两个 exe（单文件版与目录版 `FntvWin.exe`）均已做 Authenticode 签名：**CN=AdaJyao, O=AdaJyao**，SHA256 + DigiCert RFC3161 时间戳，证书指纹 `02CEB09167769BD7DD26FEE7F915D8B48DAF7ECC`，有效期至 2037-01-01。
@@ -66,8 +73,8 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ## 运行
 
-1. **单文件 exe**（推荐）：下载 `FntvWin-0.5.1-win-x64.exe`（约 116 MB，自包含 .NET 8 运行时与 libmpv，已签名），双击即可运行，无需解压其他文件；首次启动会先把内置文件解压到 `%TEMP%\.net\FntvWin\`（数秒）。默认数据目录为 `%LOCALAPPDATA%\FntvWin`；在 exe 同目录放一个空的 `portable.flag` 即切换为便携模式（数据写入 exe 旁的 `data\`）。
-2. **完整压缩包**：解压 `FntvWin-0.5.1-win-x64.zip`，运行 `FntvWin.exe`（已签名；目录内含 `portable.flag`，默认便携模式）；或直接运行 `dist\FntvWin\FntvWin.exe`。
+1. **单文件 exe**（推荐）：下载 `FntvWin-0.5.2-win-x64.exe`（约 116 MB，自包含 .NET 8 运行时与 libmpv，已签名），双击即可运行，无需解压其他文件；首次启动会先把内置文件解压到 `%TEMP%\.net\FntvWin\`（数秒）。默认数据目录为 `%LOCALAPPDATA%\FntvWin`；在 exe 同目录放一个空的 `portable.flag` 即切换为便携模式（数据写入 exe 旁的 `data\`）。
+2. **完整压缩包**：解压 `FntvWin-0.5.2-win-x64.zip`，运行 `FntvWin.exe`（已签名；目录内含 `portable.flag`，默认便携模式）；或直接运行 `dist\FntvWin\FntvWin.exe`。
 3. 系统要求：Windows 10 22H2（19045）及以上 / Windows 11，x64；**自带 .NET 8 运行时**。
 4. 登录：服务器地址默认 `http://192.168.31.97:8005`（飞牛影视 `trim.media` 端口，**不是 8056**）；用户名/密码为飞牛影视（fnOS）账号。首次登录后令牌以 DPAPI 加密保存，密码不落盘。
 
@@ -78,7 +85,7 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ## 截图
 
-| 详情页（Hero + 标签 + 片源版本） | 播放中（自绘控件层，v0.5.1 列表选择器） |
+| 详情页（Hero + 标签 + 片源版本） | 播放中（自绘控件层，v0.5.2 列表选择器） |
 |---|---|
 | ![电影详情](docs/screenshots/movie-detail.webp) | ![播放](docs/screenshots/player.png) |
 
@@ -152,13 +159,16 @@ Base URL：`http://<NAS_IP>:8005`。
 | v0.5.1 | 代码签名 | 自签名证书 CN=AdaJyao（10 年）签发目录版 `FntvWin.exe` 与单文件 exe；`Get-AuthenticodeSignature` 均 `Status=Valid`，时间戳为 DigiCert RFC3161；证书已装入本机 Root/TrustedPublisher |
 | v0.5.1 | 签名单 exe | 复制到独立空临时目录（`Status=Valid`）→ 启动主界面、播放《野兽座驾》成功（`音轨 · 英语 · EAC3`、`字幕 · 简英`），关闭后服务端读回 ts=10、`pending-progress.json` 为空并已还原 0 |
 | v0.5.1 | 发布 | Release `v0.5.1` 附签名的 `FntvWin-0.5.1-win-x64.exe`（116.2 MB）与 `FntvWin-0.5.1-win-x64.zip`（118.1 MB） |
+| v0.5.2 | 自动更新（端到端） | 以 v0.5.1 标识的单文件 exe 放入独立空目录启动 → 顶栏出现 `发现新版本 v0.5.2`；打开设置 → 更新自动显示 `当前版本 v0.5.1`、`发现新版本 v0.5.2（当前 v0.5.1）`、更新说明与“下载并安装”；点击后约 15 秒完成下载、SHA256/签名校验、进程退出（pid 9784）→ 替换（`update.log`：`replaced=True`、`launched target`）→ 新进程（pid 78480）启动，exe 哈希与发布资产一致、版本 0.5.2、签名 `Valid`，`.old` 已清理 |
+| v0.5.2 | 更新通道 | `releases/latest/download/update.json` 可直接返回清单（version/tag/exe_url/size/sha256/release_url/notes）；GitHub 未认证 API 限流时清单通道仍可用；API 作为回退 |
+| v0.5.2 | 发布 | Release `v0.5.2` 附 `FntvWin-0.5.2-win-x64.exe`（116.1 MB）、`FntvWin-0.5.2-win-x64.zip`（118.1 MB）、`update.json` |
 
 ## 工程结构
 
 ```
 FntvWin/
   FntvWin.sln
-  PLAN.md                       方案 + 实施记录（第 14/15/16/17/18/19/20/21 节）
+  PLAN.md                       方案 + 实施记录（第 14/15/16/17/18/19/20/21/22 节）
   README.md
   docs/screenshots/             界面截图（library/library-scrolled/search/theme-light/movie-detail/player/player-list/settings）
   src/
@@ -178,13 +188,14 @@ FntvWin/
     trust-signing-cert.ps1      把 signing/FntvWin-CodeSigning.cer 装入本机受信任根/发布者
   signing/
     FntvWin-CodeSigning.cer     自签名代码签名证书公钥（CN=AdaJyao，指纹 02CEB091…F7ECC）
+  update.json                   更新清单（最新版本号、exe 地址、SHA256、更新说明；每个 Release 作为资产上传）
   libs/mpv/win-x64/             mpv 0.42 / libmpv-2.dll / 头文件（shinchiro 2026-12-10 构建）
   logs/                         mpv 探测日志
   tests/                        预留单元测试目录
   dist/
-    FntvWin/                    Release 自包含输出（v0.5.1，目录版，exe 已签名）
-    FntvWin-0.5.1-win-x64.zip   发布压缩包（便携目录版，已签名）
-    FntvWin-0.5.1-win-x64.exe   单文件 exe（自包含 + 内嵌 libmpv，已签名）
+    FntvWin/                    Release 自包含输出（v0.5.2，目录版，exe 已签名）
+    FntvWin-0.5.2-win-x64.zip   发布压缩包（便携目录版，已签名）
+    FntvWin-0.5.2-win-x64.exe   单文件 exe（自包含 + 内嵌 libmpv，已签名）
 ```
 
 ### 构建
@@ -214,7 +225,7 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe player --user <账号> --
 tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pass <密码>
 ```
 
-## 已知限制（v0.5.1）
+## 已知限制（v0.5.2）
 
 - 未实现：类型/地区/年份/分辨率筛选标签、弹幕、跳过片头片尾、多账户、远程 FN Connect、自动更新、SQLite 元数据与图片磁盘缓存（当前为内存缓存）。
 - 外挂字幕目前仅支持手动加载本地字幕文件；NAS 侧挂字幕文件与 STRM 侧挂字幕尚未接入。
@@ -224,6 +235,7 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pa
 - 控件层是独立透明窗口（WPF `AllowsTransparency`，依赖 DWM 合成），不属于播放器的其他窗口仍可能遮挡它；控件层随播放窗口移动/缩放/全屏实时对齐。
 - 正在拖动进度条/音量条时不会自动隐藏；暂停时控件保持显示；播放且 3 秒无鼠标移动/按键后自动隐藏。
 - 代码签名为**自签名**：本机已信任（不再提示未知发布者）；其他未安装 `signing/FntvWin-CodeSigning.cer` 的机器仍会显示未知发布者 / SmartScreen 提示，直至用户信任该证书或改用 CA 签发证书。单文件 exe 的签名在自解压前校验，解压出的临时文件不单独签名。
+- 自动替换 exe 仅支持单文件版；目录版（便携文件夹）更新时只提示并打开发布页。更新检查与下载依赖 GitHub 可达；启动检查失败静默忽略，可在设置里手动重试。自签名证书用于校验更新包签名者指纹（不依赖本机信任链）。
 - 协议来自社区抓包与本机前端还原，非官方稳定 API；飞牛影视升级后可能需要适配。
 - 主题切换基于 WPF `DynamicResource`；个别系统标题栏在浅色主题下可能显示为系统强调色（取决于 Windows 版本/设置）。
 - 自适应海报墙按目标列宽约 192px 计算列数（最少 2 列，图片宽 120–260px）；极窄窗口下卡片仍可正常显示但信息行会省略。

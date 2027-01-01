@@ -28,6 +28,8 @@ public static class UpdateService
     public const string Repo = "FntvWin";
     /// <summary>发布用代码签名证书（CN=AdaJyao）的 SHA1 指纹；更新包必须由此证书签名。</summary>
     public const string SignerThumbprint = "02CEB09167769BD7DD26FEE7F915D8B48DAF7ECC";
+    /// <summary>更新清单：随每个 Release 上传，固定在最新 Release 的资产里，不消耗 API 配额。</summary>
+    public const string ManifestAsset = "update.json";
 
     public static Version CurrentVersion
     {
@@ -50,18 +52,65 @@ public static class UpdateService
         return http;
     }
 
+    private static string Str(JsonElement e, string name)
+        => e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() ?? "" : "";
+
     /// <summary>查询最新 Release；没有比当前版本更新的版本时返回 null。</summary>
     public static async Task<UpdateInfo?> CheckLatestAsync(CancellationToken ct = default)
+    {
+        UpdateInfo? info = null;
+        try { info = await CheckViaManifestAsync(ct).ConfigureAwait(false); }
+        catch { info = null; }
+        if (info is null)
+        {
+            try { info = await CheckViaApiAsync(ct).ConfigureAwait(false); }
+            catch { info = null; }
+        }
+        if (info is null || info.Version <= CurrentVersion) return null;
+        return info;
+    }
+
+    /// <summary>主通道：https://github.com/AdaJyao/FntvWin/releases/latest/download/update.json（无 API 限流）。</summary>
+    private static async Task<UpdateInfo?> CheckViaManifestAsync(CancellationToken ct)
+    {
+        using var http = CreateClient(TimeSpan.FromSeconds(15));
+        string url = $"https://github.com/{Owner}/{Repo}/releases/latest/download/{ManifestAsset}";
+        string json = await http.GetStringAsync(url, ct).ConfigureAwait(false);
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        string verText = Str(root, "version").TrimStart('v', 'V', ' ');
+        if (!Version.TryParse(verText, out var latest)) return null;
+        latest = new Version(latest.Major, latest.Minor, Math.Max(0, latest.Build));
+        string vText = Format(latest);
+        string tag = Str(root, "tag");
+        if (tag.Length == 0) tag = "v" + vText;
+        string exe = Str(root, "exe_url");
+        if (exe.Length == 0) exe = $"https://github.com/{Owner}/{Repo}/releases/download/{tag}/FntvWin-{vText}-win-x64.exe";
+        string name = Path.GetFileName(new Uri(exe).AbsolutePath);
+        if (string.IsNullOrEmpty(name)) name = $"FntvWin-{vText}-win-x64.exe";
+        long size = 0;
+        if (root.TryGetProperty("size", out var se) && se.TryGetInt64(out long s)) size = s;
+        string sha = Str(root, "sha256");
+        if (sha.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) sha = sha[7..].Trim();
+        string releaseUrl = Str(root, "release_url");
+        if (releaseUrl.Length == 0) releaseUrl = $"https://github.com/{Owner}/{Repo}/releases/tag/{tag}";
+        string notes = Str(root, "notes");
+        string title = Str(root, "name");
+        if (title.Length == 0) title = tag;
+        return new UpdateInfo(latest, tag, title, notes, releaseUrl, name, exe, size, sha);
+    }
+
+    /// <summary>回退通道：GitHub API releases/latest（未认证 60 次/小时，可能被限流）。</summary>
+    private static async Task<UpdateInfo?> CheckViaApiAsync(CancellationToken ct)
     {
         using var http = CreateClient(TimeSpan.FromSeconds(15));
         string json = await http.GetStringAsync($"https://api.github.com/repos/{Owner}/{Repo}/releases/latest", ct).ConfigureAwait(false);
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        string tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
+        string tag = Str(root, "tag_name");
         string ver = tag.TrimStart('v', 'V', ' ');
         if (!Version.TryParse(ver, out var latest)) return null;
         latest = new Version(latest.Major, latest.Minor, Math.Max(0, latest.Build));
-        if (latest <= CurrentVersion) return null;
 
         string verText = Format(latest);
         string? assetName = null, assetUrl = null, sha = "";
@@ -71,20 +120,17 @@ public static class UpdateService
             JsonElement? chosen = null;
             foreach (var asset in assets.EnumerateArray())
             {
-                string n = asset.TryGetProperty("name", out var ne) ? ne.GetString() ?? "" : "";
+                string n = Str(asset, "name");
                 if (string.Equals(n, $"FntvWin-{verText}-win-x64.exe", StringComparison.OrdinalIgnoreCase)) { chosen = asset; break; }
                 if (chosen is null && n.EndsWith("-win-x64.exe", StringComparison.OrdinalIgnoreCase)) chosen = asset;
             }
             if (chosen is JsonElement chosenAsset)
             {
-                assetName = chosenAsset.TryGetProperty("name", out var ne2) ? ne2.GetString() : null;
-                assetUrl = chosenAsset.TryGetProperty("browser_download_url", out var ue) ? ue.GetString() : null;
+                assetName = Str(chosenAsset, "name");
+                assetUrl = Str(chosenAsset, "browser_download_url");
                 if (chosenAsset.TryGetProperty("size", out var se) && se.TryGetInt64(out long s)) size = s;
-                if (chosenAsset.TryGetProperty("digest", out var de) && de.ValueKind == JsonValueKind.String)
-                {
-                    string d = de.GetString() ?? "";
-                    if (d.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) sha = d[7..].Trim();
-                }
+                string d = Str(chosenAsset, "digest");
+                if (d.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) sha = d[7..].Trim();
             }
         }
         if (string.IsNullOrEmpty(assetName) || string.IsNullOrEmpty(assetUrl)) return null;
@@ -92,9 +138,9 @@ public static class UpdateService
         return new UpdateInfo(
             latest,
             tag,
-            root.TryGetProperty("name", out var nameE) ? nameE.GetString() ?? "" : "",
-            root.TryGetProperty("body", out var bodyE) ? bodyE.GetString() ?? "" : "",
-            root.TryGetProperty("html_url", out var htmlE) ? htmlE.GetString() ?? "" : $"https://github.com/{Owner}/{Repo}/releases",
+            Str(root, "name"),
+            Str(root, "body"),
+            Str(root, "html_url") is { Length: > 0 } hu ? hu : $"https://github.com/{Owner}/{Repo}/releases",
             assetName, assetUrl!, size, sha);
     }
 
