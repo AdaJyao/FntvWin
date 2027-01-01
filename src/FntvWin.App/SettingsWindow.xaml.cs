@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using FntvWin.Core;
@@ -7,6 +9,8 @@ namespace FntvWin.App;
 public partial class SettingsWindow : Window
 {
     private readonly App _app = (App)Application.Current;
+    private UpdateInfo? _update;
+    private bool _checking, _installing, _autoChecked;
 
     public SettingsWindow()
     {
@@ -29,6 +33,122 @@ public partial class SettingsWindow : Window
         GpuCombo.SelectionChanged += (_, _) => UpdateInfo();
         VoCombo.SelectionChanged += (_, _) => UpdateInfo();
         UpdateInfo();
+
+        VersionText.Text = $"当前版本 v{UpdateService.CurrentVersionText}";
+        Loaded += async (_, _) =>
+        {
+            if (_autoChecked) return;
+            _autoChecked = true;
+            await CheckUpdateAsync();
+        };
+    }
+
+    // ───────────────────────── 更新 ─────────────────────────
+
+    private static string Shorten(string text, int max)
+    {
+        text = (text ?? "").Trim();
+        return text.Length <= max ? text : text[..max] + "…";
+    }
+
+    private async Task CheckUpdateAsync()
+    {
+        if (_checking || _installing) return;
+        _checking = true;
+        CheckUpdateBtn.IsEnabled = false;
+        InstallUpdateBtn.Visibility = Visibility.Collapsed;
+        NotesScroller.Visibility = Visibility.Collapsed;
+        UpdateStatusText.Text = "正在检查更新…";
+        try
+        {
+            var info = await UpdateService.CheckLatestAsync();
+            if (info is null)
+            {
+                _update = null;
+                UpdateStatusText.Text = $"已是最新版本（v{UpdateService.CurrentVersionText}）。";
+                return;
+            }
+            _update = info;
+            UpdateStatusText.Text = $"发现新版本 v{info.VersionText}（当前 v{UpdateService.CurrentVersionText}）。";
+            UpdateNotesText.Text = string.IsNullOrWhiteSpace(info.Notes) ? "（无更新说明）" : Shorten(info.Notes, 1500);
+            NotesScroller.Visibility = Visibility.Visible;
+            if (UpdateInstaller.IsSingleFileBuild)
+            {
+                InstallUpdateBtn.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                UpdateStatusText.Text += "\n当前为目录版（便携文件夹），自动安装仅支持单文件 exe；请点“打开发布页面”下载新版压缩包。";
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = "检查更新失败：" + ex.Message;
+        }
+        finally
+        {
+            _checking = false;
+            CheckUpdateBtn.IsEnabled = true;
+        }
+    }
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e) => await CheckUpdateAsync();
+
+    private void OpenRelease_Click(object sender, RoutedEventArgs e)
+    {
+        string url = _update?.ReleaseUrl ?? $"https://github.com/{UpdateService.Owner}/{UpdateService.Repo}/releases";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { UpdateStatusText.Text = "无法打开发布页面：" + ex.Message; }
+    }
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_update is null || _checking || _installing) return;
+        if (!UpdateInstaller.IsSingleFileBuild) return;
+        _installing = true;
+        CheckUpdateBtn.IsEnabled = false;
+        InstallUpdateBtn.IsEnabled = false;
+        try
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "FntvWin-update");
+            Directory.CreateDirectory(dir);
+            string dest = Path.Combine(dir, $"FntvWin-{_update.VersionText}-win-x64.exe");
+            if (File.Exists(dest)) File.Delete(dest);
+            UpdateProgress.Visibility = Visibility.Visible;
+            UpdateProgress.IsIndeterminate = false;
+            UpdateProgress.Value = 0;
+            UpdateStatusText.Text = $"正在下载 v{_update.VersionText} … 0%";
+            var prog = new Progress<double>(p =>
+            {
+                UpdateProgress.Value = p * 100;
+                UpdateStatusText.Text = $"正在下载 v{_update.VersionText} … {p * 100:0}%";
+            });
+            await UpdateService.DownloadAsync(_update, dest, prog);
+            UpdateProgress.Value = 100;
+            UpdateStatusText.Text = "下载完成，正在校验 SHA256 与数字签名…";
+            var (ok, msg) = UpdateService.VerifyUpdateFile(dest, _update);
+            if (!ok)
+            {
+                UpdateStatusText.Text = "更新包校验失败：" + msg;
+                return;
+            }
+            UpdateStatusText.Text = "校验通过，正在安装并重启…";
+            UpdateProgress.IsIndeterminate = true;
+            UpdateInstaller.Launch(dest, _update.VersionText);
+            await Task.Delay(400);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = "更新失败：" + ex.Message;
+            UpdateProgress.Visibility = Visibility.Collapsed;
+        }
+        finally
+        {
+            _installing = false;
+            InstallUpdateBtn.IsEnabled = true;
+            CheckUpdateBtn.IsEnabled = true;
+        }
     }
 
     private static string HwdecOf(int mode, int gpu) => mode switch

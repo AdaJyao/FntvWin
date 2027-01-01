@@ -55,7 +55,30 @@ public partial class MainWindow : Window
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        _ = CheckUpdateSilentlyAsync();
         await LoadLibrariesAsync();
+    }
+
+    // ───────────────────────── 更新提示 ─────────────────────────
+
+    private async Task CheckUpdateSilentlyAsync()
+    {
+        try
+        {
+            var info = await UpdateService.CheckLatestAsync();
+            if (info is null) return;
+            Dispatcher.Invoke(() =>
+            {
+                UpdateBtn.Content = $"发现新版本 v{info.VersionText}";
+                UpdateBtn.Visibility = Visibility.Visible;
+            });
+        }
+        catch { /* 网络不可用时静默忽略 */ }
+    }
+
+    private void UpdateChip_Click(object sender, RoutedEventArgs e)
+    {
+        Settings_Click(sender, e);
     }
 
     // ───────────────────────── 媒体库 / 导航 ─────────────────────────
