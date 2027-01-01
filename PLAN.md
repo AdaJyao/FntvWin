@@ -761,3 +761,17 @@ hdr-compute-peak=yes
 ### 22.4 发布注意
 - 以后每个新版本：构建并签名 exe/zip → 更新仓库根目录 `update.json`（version、tag、exe_url、size、sha256、release_url、notes）→ `gh release create vX.Y.Z <exe> <zip> update.json`。客户端只会从清单指向的资产下载并校验签名证书指纹与 SHA256。
 - 自动替换仅支持单文件 exe；目录版提示前往发布页。手工替换/重签名后 `.old` 残留可手动删除。
+
+---
+
+## 23. v0.5.2 单文件 exe 启动修复（2027-01-01）
+
+### 23.1 现象与排查
+- 用户报告“单文件打不开”。实测直接运行 `dist\FntvWin-0.5.2-win-x64.exe` 退出码 `-2147450720`，stderr：`Failure processing application bundle. Failed to create directory [C:\Users\42876\AppData\Local\Temp\.net\FntvWin-0.5.2-win-x64\] for extracting bundled files.`；无托管崩溃日志。
+- 对比实验：同一文件（哈希 `FADFC621…`）复制到 `%TEMP%\单文件 测试\`、`H:\fntv-t\`、`C:\TempTest\` 均能启动；在本项目根 `dist\`、`dist-copy\` 下运行均失败（与文件名、工作目录无关）。
+- 根因：`H:\Code_project\deepseek harness\Project\05-项目\FntvWin` 目录树继承了 `Mandatory Label\Low Mandatory Level:(I)(OI)(CI)(NW)`（沙箱/低完整性工作区残留）。目录下的 exe 进程随镜像以 Low 完整性运行，无法在 Medium 完整性的 `%TEMP%` 下创建 `.net\<exe名>` 自解压目录；此前验证单 exe 时都先复制到 `%TEMP%`，绕过了该问题。
+
+### 23.2 修复与验证
+- 执行 `icacls "H:\Code_project\deepseek harness\Project\05-项目\FntvWin" /setintegritylevel "(OI)(CI)M" /T`（1654 个文件全部成功），目录及子项标签变为 `Medium Mandatory Level`；新创建文件继承 `Medium Mandatory Level`。
+- 验证：修复后 `dist\FntvWin-0.5.2-win-x64.exe` 直接启动 → 进入“飞牛影视 · 登录”；`dist\FntvWin\FntvWin.exe`（目录版）同样正常启动。之后清理了测试进程、`%LOCALAPPDATA%\FntvWin`、`dist\FntvWin\data` 与 `%TEMP%\.net\FntvWin*` 解压目录。
+- 新增 `tools/fix-integrity.ps1`（默认对整个项目目录树递归设为 Medium），并在 README 增加“故障排查”说明；发布资产本身无需改动（下载到普通目录不受该标签影响）。

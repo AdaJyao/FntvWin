@@ -162,6 +162,7 @@ Base URL：`http://<NAS_IP>:8005`。
 | v0.5.2 | 自动更新（端到端） | 以 v0.5.1 标识的单文件 exe 放入独立空目录启动 → 顶栏出现 `发现新版本 v0.5.2`；打开设置 → 更新自动显示 `当前版本 v0.5.1`、`发现新版本 v0.5.2（当前 v0.5.1）`、更新说明与“下载并安装”；点击后约 15 秒完成下载、SHA256/签名校验、进程退出（pid 9784）→ 替换（`update.log`：`replaced=True`、`launched target`）→ 新进程（pid 78480）启动，exe 哈希与发布资产一致、版本 0.5.2、签名 `Valid`，`.old` 已清理 |
 | v0.5.2 | 更新通道 | `releases/latest/download/update.json` 可直接返回清单（version/tag/exe_url/size/sha256/release_url/notes）；GitHub 未认证 API 限流时清单通道仍可用；API 作为回退 |
 | v0.5.2 | 发布 | Release `v0.5.2` 附 `FntvWin-0.5.2-win-x64.exe`（116.1 MB）、`FntvWin-0.5.2-win-x64.zip`（118.1 MB）、`update.json` |
+| v0.5.2 | 单文件启动修复 | 直接从 `dist\` 启动报 `Failed to create directory [...\.net\FntvWin-0.5.2-win-x64\] for extracting bundled files`（退出码 `-2147450720`）：根因是项目目录树继承 `Low Mandatory Level`，exe 以低完整性进程运行，无权在 `%TEMP%` 创建解压目录。对目录树执行 `icacls ... /setintegritylevel (OI)(CI)M /T` 后，`dist\FntvWin-0.5.2-win-x64.exe` 与 `dist\FntvWin\FntvWin.exe` 均可直接启动进入登录窗口；新构建/新建文件继承 `Medium Mandatory Level` |
 
 ## 工程结构
 
@@ -236,6 +237,10 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pa
 - 正在拖动进度条/音量条时不会自动隐藏；暂停时控件保持显示；播放且 3 秒无鼠标移动/按键后自动隐藏。
 - 代码签名为**自签名**：本机已信任（不再提示未知发布者）；其他未安装 `signing/FntvWin-CodeSigning.cer` 的机器仍会显示未知发布者 / SmartScreen 提示，直至用户信任该证书或改用 CA 签发证书。单文件 exe 的签名在自解压前校验，解压出的临时文件不单独签名。
 - 自动替换 exe 仅支持单文件版；目录版（便携文件夹）更新时只提示并打开发布页。更新检查与下载依赖 GitHub 可达；启动检查失败静默忽略，可在设置里手动重试。自签名证书用于校验更新包签名者指纹（不依赖本机信任链）。
+
+### 故障排查
+- **单文件 exe 双击没反应 / 立即退出（退出码 `-2147450720` 或 `-2147450720` 相关）**：若命令行/事件中看到 `Failure processing application bundle. Failed to create directory [...\.net\<exe名>\] for extracting bundled files`，说明 exe 所在目录被标记为低完整性（`Low Mandatory Level`，常见于从沙箱/低完整性工作区直接运行）。解决：把 exe 复制到普通目录（桌面、D 盘新建文件夹）即可；或在该目录执行 `icacls "<目录>" /setintegritylevel "(OI)(CI)M" /T`（本项目可用 `pwsh tools\fix-integrity.ps1` 修复整个项目目录树），然后重新运行。
+- **更新后自动重启失败**：查看 `%TEMP%\FntvWin-update\v<版本>\update.log`；目标目录无写权限时会自动从临时目录启动新 exe。手工覆盖失败可删除同目录残留的 `FntvWin.exe.old` 后重试。
 - 协议来自社区抓包与本机前端还原，非官方稳定 API；飞牛影视升级后可能需要适配。
 - 主题切换基于 WPF `DynamicResource`；个别系统标题栏在浅色主题下可能显示为系统强调色（取决于 Windows 版本/设置）。
 - 自适应海报墙按目标列宽约 192px 计算列数（最少 2 列，图片宽 120–260px）；极窄窗口下卡片仍可正常显示但信息行会省略。
