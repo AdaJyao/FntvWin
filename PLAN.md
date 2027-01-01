@@ -690,3 +690,37 @@ hdr-compute-peak=yes
 - 项目此前不是 git 仓库；新增 `.gitignore`（排除 `bin/obj/dist/logs/data` 与 `libs/mpv/win-x64` 下的 dll/exe/lib/include，避免超过 GitHub 100 MB 单文件限制）与 `tools/fetch-mpv.ps1`（从 shinchiro `20261210` release 下载并解出 `libmpv-2.dll`、`d3dcompiler_43.dll`）。
 - 初始化 `main` 分支并推到新建的公开仓库 `AdaJyao/FntvWin`；Release `v0.5.0` 附 zip 与单文件 exe 两个资产，发布说明包含两种下载方式、SHA256 与 v0.5.0 变更摘要。
 - 源码中无账号密码；默认服务器地址仍为家庭 NAS `http://192.168.31.97:8005`（局域网地址，非公网）。
+
+---
+
+## 21. v0.5.1 代码签名（2027-01-01）
+
+### 21.1 背景与方案
+- 用户要求“解决未签名”。本机无现成代码签名证书、无 Azure Trusted Signing 配置，但已安装 Windows SDK（`signtool.exe` 10.0.26100 x64）。
+- 采用**自签名代码签名证书 + 本机信任链**方案：证书 `CN=AdaJyao, O=AdaJyao`，RSA 3072 / SHA256，EKU Code Signing，有效期至 2037-01-01，指纹 `02CEB09167769BD7DD26FEE7F915D8B48DAF7ECC`。
+- 私钥保管：PFX（带随机 28 位密码）存放于 `07-密码本\certs\FntvWin-CodeSigning.pfx`，密码登记进主密码本（条目 `FntvWin 代码签名证书 (PFX)`）并重生成 HTML/MD；仓库只提交公钥证书 `signing/FntvWin-CodeSigning.cer`（`.gitignore` 不涉及 PFX，因为不在仓库目录）。
+- 本机信任：证书导入 `Cert:\LocalMachine\Root` 与 `Cert:\LocalMachine\TrustedPublisher`（管理员会话，无 UI 弹窗）。
+
+### 21.2 工具与构建
+- 新增 `tools/sign.ps1`：自动定位 signtool，`sign /fd SHA256 /f PFX /p 密码 /tr http://timestamp.digicert.com /td SHA256`，`-FromVault` 从密码本读取 PFX 密码；签名后用 `Get-AuthenticodeSignature` 校验必须为 `Valid`（时间戳失败则退回无时间戳签名并警告）。
+- 新增 `tools/trust-signing-cert.ps1`：需管理员，把 `signing/FntvWin-CodeSigning.cer` 装入 LocalMachine 的 Root 与 TrustedPublisher。
+- 版本 0.5.1（csproj / FileVersion / AssemblyVersion、主界面页脚 `v0.5.1 · 本地硬解 · 进度写回 NAS`）；重新发布目录版与单文件版后，对 `dist\FntvWin\FntvWin.exe` 与 `dist\FntvWin-0.5.1-win-x64.exe` 签名，再压缩 zip（签名后的 exe 进包）。
+
+### 21.3 实测
+
+| 项 | 结果 |
+|---|---|
+| 目录版 exe 签名 | `Status=Valid`，Signer `CN=AdaJyao, O=AdaJyao`，TimeStamper `CN=DigiCert SHA256 RSA4096 Timestamp Responder 2026 1` |
+| 单文件 exe 签名 | `Status=Valid`，同上；复制到独立空临时目录后仍 `Valid` |
+| 签名单 exe 运行 | 启动主界面正常，播放《野兽座驾》成功（`音轨 · 英语 · EAC3`、`字幕 · 简英`，无状态行/徽标），关闭后服务端读回 ts=10，`pending-progress.json` 为空，已还原 0 |
+| 构建 | Debug 0 error（仅既有 WFAC010 清单 DPI 提示） |
+| 打包 | zip 468 项、含 `FntvWin/FntvWin.exe`（已签名）、不含 `data/` |
+
+产物哈希：
+- `FntvWin-0.5.1-win-x64.exe` 116.19 MB — SHA256 `8931F908C127E66D32E0FD69C65A60EBC2D3E9B6E4FDB3A91E3DE073D824AA68`
+- `FntvWin-0.5.1-win-x64.zip` 118.08 MB — SHA256 `747AFF9BC0123C8774594B6369A8E0BED5BEF0FEBF8346AE2DE3E8D116486F77`
+
+### 21.4 说明与限制
+- 自签名证书只有在目标机器信任该证书（安装公钥 `.cer` 到“受信任的根证书颁发机构/受信任的发布者”）后才显示有效发布者；未安装的机器（包括公开下载用户）仍会看到“未知发布者”或 SmartScreen 提示，且自签名不积累 SmartScreen 信誉。
+- 公开分发要彻底消除提示需公共 CA 签发的 OV/EV 代码签名证书或 Azure Trusted Signing（需要实名/付费，本次未配置）。
+- 重建签名流程：`dotnet publish ...` → `pwsh tools\sign.ps1 dist\FntvWin\FntvWin.exe dist\FntvWin-0.5.1-win-x64.exe -FromVault` → `Compress-Archive`。

@@ -1,4 +1,4 @@
-# FntvWin — 飞牛影视 Windows 客户端（v0.5.0）
+# FntvWin — 飞牛影视 Windows 客户端（v0.5.1）
 
 Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（fnOS `trim.media`）媒体库，取**原画直链**在本地用 **GPU / CPU 解码**，NAS 只读文件、**零转码**；播放进度写回 NAS 飞牛影视。
 
@@ -6,7 +6,14 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ![海报墙（午夜蓝主题）](docs/screenshots/library.png)
 
-## 功能（v0.5.0）
+## 功能（v0.5.1）
+
+### 代码签名（v0.5.1）
+- 发布的两个 exe（单文件版与目录版 `FntvWin.exe`）均已做 Authenticode 签名：**CN=AdaJyao, O=AdaJyao**，SHA256 + DigiCert RFC3161 时间戳，证书指纹 `02CEB09167769BD7DD26FEE7F915D8B48DAF7ECC`，有效期至 2037-01-01。
+- 证书为**自签名**（本机生成，非公共 CA 签发）：公钥证书 `signing/FntvWin-CodeSigning.cer` 随仓库公开；PFX 私钥与密码只存本机（`07-密码本\certs\`），不入仓库。
+- 本机（及其他想信任它的 Windows 机器）：管理员 PowerShell 运行 `pwsh tools\trust-signing-cert.ps1`（把证书装入本地计算机的“受信任的根证书颁发机构”和“受信任的发布者”），或双击 `.cer` → 安装证书 → 本地计算机 → 受信任的根证书颁发机构。安装后运行 exe 不再出现“未知发布者 / 打开文件-安全警告”。
+- 验证签名：`Get-AuthenticodeSignature .\FntvWin-0.5.1-win-x64.exe` → `Status : Valid`，`SignerCertificate.Subject : CN=AdaJyao, O=AdaJyao`。
+- 说明：自签名证书**未安装到其他机器时**，Windows 仍会显示未知发布者（SmartScreen 也不因自签名提升信誉）。要让所有用户开箱即用，需要公共 CA 签发的 OV/EV 证书或 Azure Trusted Signing。
 
 ### 图标与品牌
 - **飞牛影视原版图标**：exe 图标、窗口图标、主界面顶栏 Logo、登录页 Logo 全部使用飞牛影视原版图标——取自 NAS `trim.media` 应用自带的 `/usr/local/apps/@appcenter/trim.media/ui/images/icon_256.png`；多尺寸 `app.ico`（16/24/32/48/64/128/256）由 `tools/make_icon.py` 生成，`app-icon.png` 用于界面。
@@ -59,8 +66,8 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ## 运行
 
-1. **单文件 exe**（推荐）：下载 `FntvWin-0.5.0-win-x64.exe`（约 116 MB，自包含 .NET 8 运行时与 libmpv），双击即可运行，无需解压其他文件；首次启动会先把内置文件解压到 `%TEMP%\.net\FntvWin\`（数秒）。默认数据目录为 `%LOCALAPPDATA%\FntvWin`；在 exe 同目录放一个空的 `portable.flag` 即切换为便携模式（数据写入 exe 旁的 `data\`）。
-2. **完整压缩包**：解压 `FntvWin-0.5.0-win-x64.zip`，运行 `FntvWin.exe`（目录内含 `portable.flag`，默认便携模式）；或直接运行 `dist\FntvWin\FntvWin.exe`。
+1. **单文件 exe**（推荐）：下载 `FntvWin-0.5.1-win-x64.exe`（约 116 MB，自包含 .NET 8 运行时与 libmpv，已签名），双击即可运行，无需解压其他文件；首次启动会先把内置文件解压到 `%TEMP%\.net\FntvWin\`（数秒）。默认数据目录为 `%LOCALAPPDATA%\FntvWin`；在 exe 同目录放一个空的 `portable.flag` 即切换为便携模式（数据写入 exe 旁的 `data\`）。
+2. **完整压缩包**：解压 `FntvWin-0.5.1-win-x64.zip`，运行 `FntvWin.exe`（已签名；目录内含 `portable.flag`，默认便携模式）；或直接运行 `dist\FntvWin\FntvWin.exe`。
 3. 系统要求：Windows 10 22H2（19045）及以上 / Windows 11，x64；**自带 .NET 8 运行时**。
 4. 登录：服务器地址默认 `http://192.168.31.97:8005`（飞牛影视 `trim.media` 端口，**不是 8056**）；用户名/密码为飞牛影视（fnOS）账号。首次登录后令牌以 DPAPI 加密保存，密码不落盘。
 
@@ -71,7 +78,7 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ## 截图
 
-| 详情页（Hero + 标签 + 片源版本） | 播放中（自绘控件层，v0.5.0 列表选择器） |
+| 详情页（Hero + 标签 + 片源版本） | 播放中（自绘控件层，v0.5.1 列表选择器） |
 |---|---|
 | ![电影详情](docs/screenshots/movie-detail.webp) | ![播放](docs/screenshots/player.png) |
 
@@ -142,13 +149,16 @@ Base URL：`http://<NAS_IP>:8005`。
 | v0.5.0 | 进度回传 | 暂停后点返回关闭，服务端读回 ts=9，`pending-progress.json` 为空，已还原 0 |
 | v0.5.0 | 单文件 exe | `dist\single\FntvWin.exe`（116.2 MB，目录内唯一文件）复制到独立临时目录：启动进入主界面，播放《野兽座驾》成功（mpv 嵌入式加载、音轨/字幕列表正常），关闭后服务端读回 ts=32 并已还原 0；同目录放 `portable.flag` 时数据写入 exe 旁 `data\`、`%LOCALAPPDATA%\FntvWin` 未生成；Debug 0 error |
 | v0.5.0 | GitHub | 仓库 `AdaJyao/FntvWin`（源码，不含 dist/libs/logs），Release `v0.5.0` 附 `FntvWin-0.5.0-win-x64.zip` 与 `FntvWin-0.5.0-win-x64.exe` |
+| v0.5.1 | 代码签名 | 自签名证书 CN=AdaJyao（10 年）签发目录版 `FntvWin.exe` 与单文件 exe；`Get-AuthenticodeSignature` 均 `Status=Valid`，时间戳为 DigiCert RFC3161；证书已装入本机 Root/TrustedPublisher |
+| v0.5.1 | 签名单 exe | 复制到独立空临时目录（`Status=Valid`）→ 启动主界面、播放《野兽座驾》成功（`音轨 · 英语 · EAC3`、`字幕 · 简英`），关闭后服务端读回 ts=10、`pending-progress.json` 为空并已还原 0 |
+| v0.5.1 | 发布 | Release `v0.5.1` 附签名的 `FntvWin-0.5.1-win-x64.exe`（116.2 MB）与 `FntvWin-0.5.1-win-x64.zip`（118.1 MB） |
 
 ## 工程结构
 
 ```
 FntvWin/
   FntvWin.sln
-  PLAN.md                       方案 + 实施记录（第 14/15/16/17/18/19/20 节）
+  PLAN.md                       方案 + 实施记录（第 14/15/16/17/18/19/20/21 节）
   README.md
   docs/screenshots/             界面截图（library/library-scrolled/search/theme-light/movie-detail/player/player-list/settings）
   src/
@@ -164,13 +174,17 @@ FntvWin/
     make_icon.py                由飞牛影视原版 PNG 生成 app.ico / app-icon.png
     fetch-mpv.ps1               下载 shinchiro mpv 构建（libmpv-2.dll / d3dcompiler_43.dll）到 libs/mpv/win-x64
     uia_dump.ps1                按控件类型/名称列出控件与 HelpText
+    sign.ps1                     Authenticode 签名（signtool / SHA256 / DigiCert 时间戳，密码从本机密码本读取）
+    trust-signing-cert.ps1      把 signing/FntvWin-CodeSigning.cer 装入本机受信任根/发布者
+  signing/
+    FntvWin-CodeSigning.cer     自签名代码签名证书公钥（CN=AdaJyao，指纹 02CEB091…F7ECC）
   libs/mpv/win-x64/             mpv 0.42 / libmpv-2.dll / 头文件（shinchiro 2026-12-10 构建）
   logs/                         mpv 探测日志
   tests/                        预留单元测试目录
   dist/
-    FntvWin/                    Release 自包含输出（v0.5.0，框架依赖目录版）
-    FntvWin-0.5.0-win-x64.zip   发布压缩包（便携目录版）
-    FntvWin-0.5.0-win-x64.exe   单文件 exe（自包含 + 内嵌 libmpv）
+    FntvWin/                    Release 自包含输出（v0.5.1，目录版，exe 已签名）
+    FntvWin-0.5.1-win-x64.zip   发布压缩包（便携目录版，已签名）
+    FntvWin-0.5.1-win-x64.exe   单文件 exe（自包含 + 内嵌 libmpv，已签名）
 ```
 
 ### 构建
@@ -200,7 +214,7 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe player --user <账号> --
 tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pass <密码>
 ```
 
-## 已知限制（v0.5.0）
+## 已知限制（v0.5.1）
 
 - 未实现：类型/地区/年份/分辨率筛选标签、弹幕、跳过片头片尾、多账户、远程 FN Connect、自动更新、SQLite 元数据与图片磁盘缓存（当前为内存缓存）。
 - 外挂字幕目前仅支持手动加载本地字幕文件；NAS 侧挂字幕文件与 STRM 侧挂字幕尚未接入。
@@ -209,7 +223,7 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pa
 - 仅在本机 NVIDIA RTX 5080 Laptop 的 D3D11VA 上实测；AMD/Intel 的 d3d11va/qsv、纯 CPU 软解、Win10、HDR 显示映射、DTS/TrueHD 直通需对应硬件复测；STRM/云盘直链代码路径存在但本 NAS 无样本，未实测。
 - 控件层是独立透明窗口（WPF `AllowsTransparency`，依赖 DWM 合成），不属于播放器的其他窗口仍可能遮挡它；控件层随播放窗口移动/缩放/全屏实时对齐。
 - 正在拖动进度条/音量条时不会自动隐藏；暂停时控件保持显示；播放且 3 秒无鼠标移动/按键后自动隐藏。
-- 系统“打开文件 - 安全警告”可能出现在首次运行未签名 exe 时（Windows 对未知发布者的常规提示），与客户端本身无关。
+- 代码签名为**自签名**：本机已信任（不再提示未知发布者）；其他未安装 `signing/FntvWin-CodeSigning.cer` 的机器仍会显示未知发布者 / SmartScreen 提示，直至用户信任该证书或改用 CA 签发证书。单文件 exe 的签名在自解压前校验，解压出的临时文件不单独签名。
 - 协议来自社区抓包与本机前端还原，非官方稳定 API；飞牛影视升级后可能需要适配。
 - 主题切换基于 WPF `DynamicResource`；个别系统标题栏在浅色主题下可能显示为系统强调色（取决于 Windows 版本/设置）。
 - 自适应海报墙按目标列宽约 192px 计算列数（最少 2 列，图片宽 120–260px）；极窄窗口下卡片仍可正常显示但信息行会省略。
