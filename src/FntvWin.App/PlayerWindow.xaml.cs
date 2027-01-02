@@ -312,6 +312,8 @@ public partial class PlayerWindow : Window
             WindowStyle = WindowStyle.None;
             WindowState = WindowState.Maximized;
         }
+        // 窗口样式/状态切换后把激活归还给控件层，保证下一次鼠标点击立即生效
+        Dispatcher.BeginInvoke(new Action(() => _overlay?.EnsureActive()));
     }
 
     public void LoadSubtitleFile()

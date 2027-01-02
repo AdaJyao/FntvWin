@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using FntvWin.Core;
+using Microsoft.Win32;
 
 namespace FntvWin.App;
 
@@ -276,7 +277,7 @@ public partial class MainWindow
         ModeCombo.SelectedIndex = s.HwdecMode switch { "gpu" => 1, "cpu" => 2, _ => 0 };
         GpuCombo.SelectedIndex = Math.Max(0, Array.FindIndex(new[] { "d3d11va", "nvdec", "qsv", "dxva2" }, x => string.Equals(x, s.HwdecGpu, StringComparison.OrdinalIgnoreCase)));
         VoCombo.SelectedIndex = string.Equals(s.Vo, "gpu", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-        GpuAdapterBox.Text = s.PreferredGpu;
+        LoadGpuAdapterList();
         CacheBox.Text = s.CacheMb.ToString();
         VolumeBox.Text = s.Volume.ToString();
         SettingsHint.Text = "";
@@ -337,6 +338,58 @@ public partial class MainWindow
         UpdateInfoText();
     }
 
+    /// <summary>枚举注册表中的显示适配器名称（DriverDesc），用于“首选显卡”下拉列表。</summary>
+    private static List<string> GetGpuAdapters()
+    {
+        var list = new List<string>();
+        try
+        {
+            using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+            if (k is not null)
+            {
+                foreach (var sub in k.GetSubKeyNames())
+                {
+                    if (sub.Length != 4 || !sub.All(char.IsDigit)) continue;
+                    try
+                    {
+                        using var sk = k.OpenSubKey(sub);
+                        if (sk?.GetValue("DriverDesc") is string desc && !string.IsNullOrWhiteSpace(desc) && !list.Contains(desc))
+                            list.Add(desc);
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    private void LoadGpuAdapterList()
+    {
+        var items = new List<string> { "自动（由 mpv 选择）" };
+        items.AddRange(GetGpuAdapters());
+        string cur = _app.Settings.PreferredGpu ?? "";
+        if (!string.IsNullOrWhiteSpace(cur) && !items.Skip(1).Contains(cur)) items.Add(cur);
+        GpuAdapterCombo.ItemsSource = items;
+        int idx = 0;
+        if (!string.IsNullOrWhiteSpace(cur))
+            for (int i = 1; i < items.Count; i++)
+                if (string.Equals(items[i], cur, StringComparison.OrdinalIgnoreCase)) { idx = i; break; }
+        GpuAdapterCombo.SelectedIndex = idx;
+    }
+
+    private void GpuAdapter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_settingsInit) return;
+        int i = GpuAdapterCombo.SelectedIndex;
+        string val = i <= 0 ? "" : (GpuAdapterCombo.SelectedItem as string ?? "");
+        var s = _app.Settings;
+        if (val == s.PreferredGpu) return;
+        s.PreferredGpu = val;
+        _app.Store.Save(s);
+        UpdateInfoText();
+    }
+
     private void PlayBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
@@ -353,7 +406,6 @@ public partial class MainWindow
     {
         if (_settingsInit) return;
         var s = _app.Settings;
-        string adapter = (GpuAdapterBox.Text ?? "").Trim();
         bool cacheOk = int.TryParse((CacheBox.Text ?? "").Trim(), out int cache) && cache >= 64 && cache <= 4096;
         bool volOk = int.TryParse((VolumeBox.Text ?? "").Trim(), out int vol) && vol >= 0 && vol <= 150;
         if (!cacheOk || !volOk)
@@ -363,7 +415,6 @@ public partial class MainWindow
         }
         SettingsHint.Text = "";
         bool changed = false;
-        if (adapter != s.PreferredGpu) { s.PreferredGpu = adapter; changed = true; }
         if (cache != s.CacheMb) { s.CacheMb = cache; changed = true; }
         if (vol != s.Volume) { s.Volume = vol; changed = true; }
         if (changed)

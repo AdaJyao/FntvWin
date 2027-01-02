@@ -818,3 +818,20 @@ hdr-compute-peak=yes
   - `update.json` — 已更新为 v0.6.0（version/tag/exe_url/size/sha256/notes）。
 - 更新链路端到端复测：以 `-p:Version=0.5.2 -p:AssemblyVersion=0.5.2.0` 发布并签名的单文件测试 exe 放入独立空目录启动 → 顶栏按钮 `发现新版本 v0.6.0` → 点击进入内嵌“设置 → 更新”：`当前版本 v0.5.2`、`发现新版本 v0.6.0（当前 v0.5.2）。`、更新说明与“下载并安装/打开发布页面” → 点击下载并安装约 16 秒完成下载、SHA256/签名校验、替换（`update.log`：`replaced=True`、`launched target`）→ 新 exe 哈希 `CDBA9701…429`、版本 0.6.0、签名 `Valid`；测试数据与临时目录已清理。
 - 说明：清理时发现 `%LOCALAPPDATA%\FntvWin` 下存在 1/2 12:09–12:10 由旧单文件版（非便携模式）生成的数据（旧格式 settings + 令牌），已随测试清理删除；如仍使用单文件默认数据目录，需要重新登录一次。
+
+---
+
+## 25. v0.6.1 修复：播放器鼠标 / 主题可读性 / 设置布局 / 首选显卡（2027-01-02）
+
+### 25.1 用户反馈与修复
+1. **播放器交互不响应鼠标**：复现确认——播放窗口（PlayerWindow）在前台时，控件层（PlayerOverlay，ShowActivated=False）处于非活动状态，真实鼠标移动+单击首次只激活控件层、未触发按钮；第二次点击才生效。修复：`SelfWndProc` 挂钩控件层窗口消息，`WM_MOUSEMOVE(0x0200)`/`WM_NCHITTEST(0x0084)`/`WM_MOUSEACTIVATE(0x0021)` 时 `Dispatcher.BeginInvoke(Input)` 激活控件层，`WM_LBUTTONDOWN(0x0201)` 时同步 `Activate()`；`PlayerWindow.ToggleFullscreen()` 后 `_overlay?.EnsureActive()`。实测：SetForegroundWindow(PlayerWindow) 后光标移到“字幕”按钮单击一次即展开列表。
+2. **有的主题下字体看不见**：写脚本对 28 套色板计算 WCAG 对比度，发现 `AccentForeground` 原逻辑（hot 亮度>0.55 才用深色）使 Slate(#b8bcff)/Plum(#e4acff)/Ember(#ffab7d)/Neon(#8c9aff)/Sunset(#ffaa79) 上白字对比度仅 1.80–2.57。修复：`AccentForeground = 在 #0B0B0B 与 #FFFFFF 中对比度更高者`（新增 RelLuminance/Contrast）。另：海报 4K/HDR 徽标硬编码 `Brushes.White` 在浅色主题 BadgeBg 上不可见 → 改用主题 `TextPrimary`。Neon 设置页、Pearl 主界面截图确认可读。
+3. **设置页右侧空旷**：`SettingsView` 的 StackPanel 固定 `Width=900` + 左对齐 → 改为 `HorizontalAlignment=Stretch` 铺满全宽（卡片/行拉伸）。
+4. **首选显卡列表选择**：`GpuAdapterBox`(TextBox) → `GpuAdapterCombo`(ComboBox)；选项 = `自动（由 mpv 选择）` + 注册表 `HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\NNNN\DriverDesc`；`SelectionChanged` 即时保存 `PreferredGpu`（空 = 自动）；旧手动值不在列表时追加保留。本机下拉验证 4 项：自动 / Intel(R) Graphics / NVIDIA GeForce RTX 5080 Laptop GPU / Todesk Virtual Display Adapter。
+
+### 25.2 验证
+- 编译 Debug 0 error（既有 WFAC010）。
+- 播放器：PlayerWindow 前台 → 真实鼠标单击“字幕”一次即展开列表（关闭字幕/简英 · SUBRIP 已选中/简英 · ASS/加载本地字幕文件…）。
+- 主题：28 套对比度脚本（解析 28 项后无低于 4.5 的 Accent 对）；Neon 设置页截图选中“深色”分段为浅蓝底深字；Pearl 主界面 4K 徽标为深色字。
+- 设置页：全宽铺满（截图 settings.png / theme-light.png 已更新为 v0.6.1 版）；GPU 下拉 UIA 展开列出 4 项。
+- 收尾：关闭应用、`dist`/`debug` 数据清空、服务端电影进度读回 ts=39 已还原 0、pending 为空。

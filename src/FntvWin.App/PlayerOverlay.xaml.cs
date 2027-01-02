@@ -39,6 +39,7 @@ public partial class PlayerOverlay : Window
     private bool _closing;
     private bool _syncing;
     private HwndSource? _ownerSource;
+    private HwndSource? _selfSource;
 
     private string _titleKey = "", _audioKey = "", _subKey = "", _speedKey = "";
     private bool _listOpen;
@@ -70,10 +71,52 @@ public partial class PlayerOverlay : Window
             _ownerSource = src;
             src.AddHook(OwnerWndProc);
         }
+        if (PresentationSource.FromVisual(this) is HwndSource selfSrc)
+        {
+            _selfSource = selfSrc;
+            selfSrc.AddHook(SelfWndProc);
+        }
         SyncBounds();
         _lastActivityUtc = DateTime.UtcNow;
         UpdateFromPlayer(force: true);
         try { Activate(); Focus(); Keyboard.Focus(this); } catch { }
+    }
+
+    /// <summary>
+    /// 控件层是 ShowActivated=False 的独立窗口：当播放窗口处于前台时，控件层处于“非活动”状态，
+    /// WPF 会忽略首次点击（只用来激活窗口）。这里在鼠标进入/移动到控件层或按下时主动激活控件层，
+    /// 保证任何一次点击都能直接命中控件。不拦截消息，正常命中测试与点击继续走 WPF。
+    /// </summary>
+    private IntPtr SelfWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg is 0x0200 or 0x0084 or 0x0021) // WM_MOUSEMOVE / WM_NCHITTEST / WM_MOUSEACTIVATE
+        {
+            if (!IsActive && IsVisible)
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try { if (!IsActive && IsVisible) { Activate(); Focus(); Keyboard.Focus(this); } } catch { }
+                }), DispatcherPriority.Input);
+            }
+        }
+        else if (msg == 0x0201) // WM_LBUTTONDOWN：同步激活，确保本次点击被 WPF 处理
+        {
+            if (!IsActive && IsVisible)
+            {
+                try { Activate(); } catch { }
+            }
+        }
+        return IntPtr.Zero;
+    }
+
+    /// <summary>播放窗口状态变化（如全屏切换）后重新拿回激活，避免首次点击被激活过程吞掉。</summary>
+    public void EnsureActive()
+    {
+        try
+        {
+            if (IsVisible && !IsActive) { Activate(); Focus(); Keyboard.Focus(this); }
+        }
+        catch { }
     }
 
     private void Player_BoundsChanged(object? sender, EventArgs e) => SyncBounds();
@@ -126,6 +169,11 @@ public partial class PlayerOverlay : Window
             {
                 _ownerSource.RemoveHook(OwnerWndProc);
                 _ownerSource = null;
+            }
+            if (_selfSource is not null)
+            {
+                _selfSource.RemoveHook(SelfWndProc);
+                _selfSource = null;
             }
         }
         catch { }

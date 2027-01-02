@@ -1,4 +1,4 @@
-# FntvWin — 飞牛影视 Windows 客户端（v0.6.0）
+# FntvWin — 飞牛影视 Windows 客户端（v0.6.1）
 
 Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（fnOS `trim.media`）媒体库，取**原画直链**在本地用 **GPU / CPU 解码**，NAS 只读文件、**零转码**；播放进度写回 NAS 飞牛影视。
 
@@ -7,7 +7,13 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ![海报墙（Onyx 主题）](docs/screenshots/library.png)
 
-## 功能（v0.6.0）
+## 功能（v0.6.1）
+
+### 修复与改进（v0.6.1）
+- **播放器鼠标响应修复**：播放窗口在前台、控件层未激活时，WPF 会把第一次点击用于激活窗口而吞掉（表现为点按钮/画面没反应）。现在鼠标移动/悬停到控件层、左键按下时都会主动激活控件层，全屏切换后也重新拿回激活，播放窗口在前台时首次点击即生效。同时调整列表/控件动效。
+- **各主题下文字可读性**：强调色上的文字（主按钮、分段选中项、下拉选中项、播放键图标）改为在纯黑/纯白中自动选对比度更高者，修复 Slate / Plum / Ember / Neon / Sunset 等浅色 hot 上白字看不清；海报 4K/HDR 徽标文字改用主题 `light` 色，修复 Pearl 等浅色主题下白字不可见。
+- **设置页布局**：内容区取消 900px 固定宽度，卡片与行随窗口铺满全宽，右侧不再大面积留白。
+- **首选显卡改为列表选择**：不再手填文本框；下拉列出“自动（由 mpv 选择）”+ 注册表枚举到的显示适配器（本机：Intel(R) Graphics / NVIDIA GeForce RTX 5080 Laptop GPU / Todesk Virtual Display Adapter），选择即时保存；旧的手动值若不在列表会保留显示。
 
 ### 界面设计（BatteryHub 设计系统重构）
 - **28 套主题色板**：14 暗 + 14 亮（Black Vanilla / Umber / Graphite / **Onyx**（默认暗）/ Slate / Pine / Ocean / Plum / Ember / Neon / Aurora / Sunset / Volt / Gray；**Pearl**（默认亮）/ Linen / Sage / Lilac / Snow / Vanilla / Sakura / Lagoon / Apricot / Matcha / Glacier / Cherry / Prism / Silver），每套 12 语义字段（back / surf / tile / stroke / muted / light / deep / control / hot / charge / tints / glow）。
@@ -44,8 +50,8 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ## 运行
 
-1. **单文件 exe**（推荐）：下载 `FntvWin-0.6.0-win-x64.exe`（约 116 MB，自包含 .NET 8 运行时与 libmpv，已签名），双击运行；首次启动会将内置文件解压到 `%TEMP%\.net\FntvWin-0.6.0-win-x64\`（数秒）。默认数据目录 `%LOCALAPPDATA%\FntvWin`；在 exe 同目录放一个空的 `portable.flag` 即切换为便携模式（数据写入 exe 旁 `data\`）。
-2. **完整压缩包**：解压 `FntvWin-0.6.0-win-x64.zip`，运行 `FntvWin.exe`（目录内含 `portable.flag`，默认便携模式）。
+1. **单文件 exe**（推荐）：下载 `FntvWin-0.6.1-win-x64.exe`（约 116 MB，自包含 .NET 8 运行时与 libmpv，已签名），双击运行；首次启动会将内置文件解压到 `%TEMP%\.net\FntvWin-0.6.1-win-x64\`（数秒）。默认数据目录 `%LOCALAPPDATA%\FntvWin`；在 exe 同目录放一个空的 `portable.flag` 即切换为便携模式（数据写入 exe 旁 `data\`）。
+2. **完整压缩包**：解压 `FntvWin-0.6.1-win-x64.zip`，运行 `FntvWin.exe`（目录内含 `portable.flag`，默认便携模式）。
 3. 系统要求：Windows 10 22H2（19045）及以上 / Windows 11，x64；自带 .NET 8 运行时。
 4. 登录：服务器地址默认 `http://192.168.31.97:8005`（飞牛影视 `trim.media` 端口，不是 8056）；用户名/密码为飞牛影视（fnOS）账号。首次登录后令牌以 DPAPI 加密保存，密码不落盘。
 
@@ -119,6 +125,9 @@ Base URL：`http://<NAS_IP>:8005`。
 | v0.6.0 | 窗口记忆 / 单实例 / 关闭隐藏 | 拖动缩放到 200,160 1650×1020 物理像素 → 保存 DIP 133,107,1100×680，重启还原；点关闭后进程保留且窗口隐藏；再次运行 exe → 第二实例退出、原窗口显示（单实例）；最大化 3850×2170（含 4DIP 内缩补偿）→ 还原精确回到原尺寸；重置位置回到居中 1400×880 DIP；“退出应用”后进程为 0 |
 | v0.6.0 | 播放器 / 登录页 | 播放器控件层 Ocean 强调色 + 英语 · EAC3 / 字幕列表正常，关闭后服务端读回 ts=10 并还原 0；登录页 Pearl（跟随系统 AppsUseLightTheme=1）截图确认；Debug 0 error |
 
+| v0.6.1 | 播放器鼠标首次点击 | 播放窗口置前台（控件层未激活）→ 光标移到“字幕”按钮单击一次 → 列表立即展开（关闭字幕 / 简英 · SUBRIP 已选中 / 简英 · ASS / 加载本地字幕文件…），前台切到“播放控件” |
+| v0.6.1 | 主题对比度 | 28 套主题对比度计算：AccentForeground 改按对比度择优后，Slate/Plum/Ember/Neon/Sunset 的 hot 上文字由 1.8–2.6 提升为深色高对比（Neon 设置页截图确认选中分段深字清晰）；Pearl 主界面 4K 徽标深色字可见 |
+| v0.6.1 | 设置页布局 + 显卡下拉 | 设置页卡片铺满内容区全宽（无右侧留白）；首选显卡下拉列出 4 项（自动 + 3 个适配器），选择即时保存 |
 ## 工程结构
 
 ```
@@ -154,8 +163,8 @@ FntvWin/
   tests/                        预留单元测试目录
   dist/
     FntvWin/                    Release 自包含输出（v0.6.0，目录版，exe 已签名）
-    FntvWin-0.6.0-win-x64.zip   发布压缩包（便携目录版，已签名）
-    FntvWin-0.6.0-win-x64.exe   单文件 exe（自包含 + 内嵌 libmpv，已签名）
+    FntvWin-0.6.1-win-x64.zip   发布压缩包（便携目录版，已签名）
+    FntvWin-0.6.1-win-x64.exe   单文件 exe（自包含 + 内嵌 libmpv，已签名）
 ```
 
 ### 构建
@@ -185,7 +194,7 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe player --user <账号> --
 tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pass <密码>
 ```
 
-## 已知限制（v0.6.0）
+## 已知限制（v0.6.1）
 
 - 未实现：类型/地区/年份/分辨率筛选标签、弹幕、跳过片头片尾、多账户、远程 FN Connect、SQLite 元数据与图片磁盘缓存（当前为内存缓存）。
 - 外挂字幕仅支持手动加载本地字幕文件；NAS 侧挂字幕文件与 STRM 侧挂字幕尚未接入。
@@ -211,3 +220,4 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pa
 - 参考的开源项目（fntv-electron、fnos-tv、fntv_danmu_all、fnos-external-player）仅用于协议观察，未复制其代码。
 
 | v0.6.0 | 自动更新端到端 | 以 0.5.2 标识的单文件测试 exe 启动 → 顶栏 `发现新版本 v0.6.0` → 内嵌设置 → 更新显示 `发现新版本 v0.6.0（当前 v0.5.2）。` 与说明 → 下载并安装约 16 秒完成替换并重启；新 exe 哈希 `CDBA9701…` 与 Release 资产一致、版本 0.6.0、签名 `Valid` |
+

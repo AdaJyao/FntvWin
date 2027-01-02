@@ -128,7 +128,9 @@ public static class ThemeManager
         Set(r, "Accent", hot);
         Set(r, "AccentHover", Mix(hot, Colors.White, 0.14));
         Set(r, "AccentPressed", Mix(hot, back, 0.18));
-        Set(r, "AccentForeground", Luminance(hot) > 0.55 ? Parse("#0B0B0B") : Colors.White);
+        // 强调色上的文字：在纯黑/纯白中选对比度更高者（浅粉/浅紫/亮蓝等 hot 上白字会看不清）
+        var hotDark = Parse("#0B0B0B");
+        Set(r, "AccentForeground", Contrast(hot, hotDark) >= Contrast(hot, Colors.White) ? hotDark : Colors.White);
         Set(r, "InputBg", deep);
         Set(r, "InputBorder", stroke);
         Set(r, "TopBarBg", back);
@@ -211,4 +213,22 @@ public static class ThemeManager
     private static Color Alpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 
     private static double Luminance(Color c) => (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
+
+    private static double RelLuminance(Color c)
+    {
+        static double F(byte v)
+        {
+            double x = v / 255.0;
+            return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * F(c.R) + 0.7152 * F(c.G) + 0.0722 * F(c.B);
+    }
+
+    /// <summary>WCAG 对比度。</summary>
+    private static double Contrast(Color a, Color b)
+    {
+        double la = RelLuminance(a), lb = RelLuminance(b);
+        double hi = Math.Max(la, lb), lo = Math.Min(la, lb);
+        return (hi + 0.05) / (lo + 0.05);
+    }
 }

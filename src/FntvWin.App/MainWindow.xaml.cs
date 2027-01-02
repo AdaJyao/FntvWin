@@ -476,7 +476,8 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(badge))
         {
-            var tb = new TextBlock { Text = badge, FontSize = 10, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
+            var tb = new TextBlock { Text = badge, FontSize = 10, VerticalAlignment = VerticalAlignment.Center };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
             var bd = new Border
             {
                 CornerRadius = new CornerRadius(6),

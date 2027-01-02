@@ -67,3 +67,14 @@
 - 真实鼠标拖动标题带移动窗口、双击标题带最大化、边缘拖拽缩放（通过 Win32 `SetWindowPos` 验证了位置/大小保存与还原；WindowChrome 负责拖动/缩放手势）。
 - 真实系统明暗切换事件（以注册表值 + 手动切换模式验证了主题解析与持久化）。
 - 托盘/任务栏小组件未实现，无需验证。
+
+---
+
+## 6. v0.6.1 修复记录（2027-01-02）
+
+| 问题 | 原因 | 修复 |
+|---|---|---|
+| 播放器交互不响应鼠标 | 控件层 `ShowActivated=False`；播放窗口在前台时控件层未激活，WPF 忽略首次点击（只用于激活窗口） | `PlayerOverlay` 挂钩自身窗口消息：`WM_MOUSEMOVE/WM_NCHITTEST/WM_MOUSEACTIVATE` 时异步 `Activate()`，`WM_LBUTTONDOWN` 时同步激活；`PlayerWindow.ToggleFullscreen` 后调用 `EnsureActive()`。实测播放窗口在前台时单击“字幕”按钮一次即展开列表 |
+| 部分主题字体看不见 | `AccentForeground` 原按亮度阈值 0.55 选黑白，Slate/Plum/Ember/Neon/Sunset 的 hot 为浅色但亮度<0.55 → 白字对比度仅 1.8–2.6；海报徽标硬编码白字在浅色主题 BadgeBg 上不可见 | `AccentForeground` 改为在 #0B0B0B / #FFFFFF 中取对比度更高者（WCAG 计算）；徽标文字改用 `TextPrimary` 资源。实测 Neon 选中分段深色字清晰、Pearl 4K 徽标可见 |
+| 设置页右侧过于空旷 | 设置内容容器固定 `Width=900`、左对齐 | 去掉固定宽度与 MaxWidth，卡片与行随窗口铺满全宽 |
+| 首选显卡需手填 | 原为 TextBox | 改为 ComboBox：`自动（由 mpv 选择）` + 注册表 `Control\Class\{4d36e968…}` 下各 `DriverDesc`；`SelectionChanged` 即时保存 `PreferredGpu`，旧手动值不在列表时追加保留 |
