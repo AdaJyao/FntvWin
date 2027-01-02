@@ -78,3 +78,11 @@
 | 部分主题字体看不见 | `AccentForeground` 原按亮度阈值 0.55 选黑白，Slate/Plum/Ember/Neon/Sunset 的 hot 为浅色但亮度<0.55 → 白字对比度仅 1.8–2.6；海报徽标硬编码白字在浅色主题 BadgeBg 上不可见 | `AccentForeground` 改为在 #0B0B0B / #FFFFFF 中取对比度更高者（WCAG 计算）；徽标文字改用 `TextPrimary` 资源。实测 Neon 选中分段深色字清晰、Pearl 4K 徽标可见 |
 | 设置页右侧过于空旷 | 设置内容容器固定 `Width=900`、左对齐 | 去掉固定宽度与 MaxWidth，卡片与行随窗口铺满全宽 |
 | 首选显卡需手填 | 原为 TextBox | 改为 ComboBox：`自动（由 mpv 选择）` + 注册表 `Control\Class\{4d36e968…}` 下各 `DriverDesc`；`SelectionChanged` 即时保存 `PreferredGpu`，旧手动值不在列表时追加保留 |
+
+---
+
+## 7. v0.6.2 列表过滤修复（2027-01-02）
+
+- 媒体库列表请求 `item/list` 增加 `tags: {type:[...]}` 服务端过滤：电影 `["Movie"]`、剧集 `["TV"]`、动漫/混合 `["Movie","TV","Video"]`（不含 Season/Episode/Directory）。与官方 Web `tagsParams` 约定一致；混合库不取 Directory 是本客户端不支持目录导航的增量偏差。
+- 实测：电影 603 / 剧集 52 / 动漫 30；剧集详情与 8 集选集正常；截图 `library-tv.png`、`library-anime.png`。
+- 导航项焦点改为 1px Accent 圆角描边，去掉默认虚线焦点框。

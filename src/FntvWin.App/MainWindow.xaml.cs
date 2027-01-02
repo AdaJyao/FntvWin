@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     private string _sortType = "DESC";
     private bool _suppressSort;
     private bool _suppressNav;
+    private string[] _libraryTypes = Array.Empty<string>();
     private readonly List<CardRefs> _cards = new();
     private double _cardImgW = 164;
     private DispatcherTimer? _resizeTimer;
@@ -214,6 +215,7 @@ public partial class MainWindow : Window
         ExitSettingsUi();
         _mode = ViewMode.Library;
         _currentDb = db;
+        _libraryTypes = LibraryTypes(db);
         _page = 0;
         _total = 0;
         DetailView.Visibility = Visibility.Collapsed;
@@ -241,6 +243,18 @@ public partial class MainWindow : Window
         _ => ("release_date", "DESC"),
     };
 
+    /// <summary>
+    /// 媒体库默认展示类型（与飞牛影视 Web 端一致）：item/list 不带 tags 会把 TV/Season/Episode 全混在一起，
+    /// 必须按库类别在服务端过滤：电影库→Movie；剧集库→TV；混合库（动漫等）→ 电影 + 剧集 + 视频（不含分季/分集/目录）。
+    /// </summary>
+    private static string[] LibraryTypes(MediaDb db) => (db.Category ?? "").Trim().ToLowerInvariant() switch
+    {
+        "movie" => new[] { "Movie" },
+        "tv" => new[] { "TV" },
+        "mix" => new[] { "Movie", "TV", "Video" },
+        _ => new[] { "Movie", "TV", "Video" },
+    };
+
     private void SortCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_suppressSort) return;
@@ -261,7 +275,7 @@ public partial class MainWindow : Window
         SubHeaderText.Text = "加载中…";
         try
         {
-            var resp = await _app.Api.GetItemsAsync(_currentDb.Guid, page, PageSize, _sortColumn, _sortType);
+            var resp = await _app.Api.GetItemsAsync(_currentDb.Guid, page, PageSize, _sortColumn, _sortType, _libraryTypes);
             if (!resp.IsSuccess || resp.Data is null)
             {
                 SubHeaderText.Text = "";

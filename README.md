@@ -1,4 +1,4 @@
-# FntvWin — 飞牛影视 Windows 客户端（v0.6.1）
+# FntvWin — 飞牛影视 Windows 客户端（v0.6.2）
 
 Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（fnOS `trim.media`）媒体库，取**原画直链**在本地用 **GPU / CPU 解码**，NAS 只读文件、**零转码**；播放进度写回 NAS 飞牛影视。
 
@@ -7,7 +7,11 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ![海报墙（Onyx 主题）](docs/screenshots/library.png)
 
-## 功能（v0.6.1）
+## 功能（v0.6.2）
+
+### 修复（v0.6.2）
+- **媒体库展示逻辑修复**：此前 `item/list` 未带类型过滤，剧集库/动漫库把 TV / Season / Episode 全部混排（例如剧集库显示 2323 条分集、动漫库显示 1471 条分集）。现在按飞牛影视官方 Web 的过滤约定，在请求体加 `tags: {type: [...]}` 由服务端过滤：**电影库** `["Movie"]`（603 部）、**剧集库** `["TV"]`（52 部剧集本体）、**动漫/混合库** `["Movie","TV","Video"]`（30 部：剧场版+番剧+PV 视频，不含分季/分集/目录）。列表总数与媒体库真实条目数一致，详情/选集/播放正常。
+- **导航焦点样式**：去掉 WPF 默认虚线焦点框，改为 1px 主题色圆角描边（键盘/无障碍焦点可见）。
 
 ### 修复与改进（v0.6.1）
 - **播放器鼠标响应修复**：播放窗口在前台、控件层未激活时，WPF 会把第一次点击用于激活窗口而吞掉（表现为点按钮/画面没反应）。现在鼠标移动/悬停到控件层、左键按下时都会主动激活控件层，全屏切换后也重新拿回激活，播放窗口在前台时首次点击即生效。同时调整列表/控件动效。
@@ -50,8 +54,8 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 
 ## 运行
 
-1. **单文件 exe**（推荐）：下载 `FntvWin-0.6.1-win-x64.exe`（约 116 MB，自包含 .NET 8 运行时与 libmpv，已签名），双击运行；首次启动会将内置文件解压到 `%TEMP%\.net\FntvWin-0.6.1-win-x64\`（数秒）。默认数据目录 `%LOCALAPPDATA%\FntvWin`；在 exe 同目录放一个空的 `portable.flag` 即切换为便携模式（数据写入 exe 旁 `data\`）。
-2. **完整压缩包**：解压 `FntvWin-0.6.1-win-x64.zip`，运行 `FntvWin.exe`（目录内含 `portable.flag`，默认便携模式）。
+1. **单文件 exe**（推荐）：下载 `FntvWin-0.6.2-win-x64.exe`（约 116 MB，自包含 .NET 8 运行时与 libmpv，已签名），双击运行；首次启动会将内置文件解压到 `%TEMP%\.net\FntvWin-0.6.2-win-x64\`（数秒）。默认数据目录 `%LOCALAPPDATA%\FntvWin`；在 exe 同目录放一个空的 `portable.flag` 即切换为便携模式（数据写入 exe 旁 `data\`）。
+2. **完整压缩包**：解压 `FntvWin-0.6.2-win-x64.zip`，运行 `FntvWin.exe`（目录内含 `portable.flag`，默认便携模式）。
 3. 系统要求：Windows 10 22H2（19045）及以上 / Windows 11，x64；自带 .NET 8 运行时。
 4. 登录：服务器地址默认 `http://192.168.31.97:8005`（飞牛影视 `trim.media` 端口，不是 8056）；用户名/密码为飞牛影视（fnOS）账号。首次登录后令牌以 DPAPI 加密保存，密码不落盘。
 
@@ -61,6 +65,10 @@ Windows 原生桌面客户端（WPF + .NET 8 + libmpv）：直连飞牛影视（
 - `settings.json` 原子写入；`token.dat` 为 DPAPI(CurrentUser) 加密。
 
 ## 截图
+
+| 剧集库（v0.6.2 过滤后） | 动漫库（v0.6.2 过滤后） |
+|---|---|
+| ![剧集库](docs/screenshots/library-tv.png) | ![动漫库](docs/screenshots/library-anime.png) |
 
 | 主界面（Onyx · 默认暗色） | 主界面（Ocean · 14 套暗色之一） |
 |---|---|
@@ -128,6 +136,8 @@ Base URL：`http://<NAS_IP>:8005`。
 | v0.6.1 | 播放器鼠标首次点击 | 播放窗口置前台（控件层未激活）→ 光标移到“字幕”按钮单击一次 → 列表立即展开（关闭字幕 / 简英 · SUBRIP 已选中 / 简英 · ASS / 加载本地字幕文件…），前台切到“播放控件” |
 | v0.6.1 | 主题对比度 | 28 套主题对比度计算：AccentForeground 改按对比度择优后，Slate/Plum/Ember/Neon/Sunset 的 hot 上文字由 1.8–2.6 提升为深色高对比（Neon 设置页截图确认选中分段深字清晰）；Pearl 主界面 4K 徽标深色字可见 |
 | v0.6.1 | 设置页布局 + 显卡下拉 | 设置页卡片铺满内容区全宽（无右侧留白）；首选显卡下拉列出 4 项（自动 + 3 个适配器），选择即时保存 |
+| v0.6.2 | 媒体库展示逻辑 | 请求体加 `tags.type` 服务端过滤：电影 `["Movie"]`→603 部；剧集 `["TV"]`→52 部（银翼杀手2099 / Radioactive Emergency / 年少有为…，不再混入 Season/Episode）；动漫 `["Movie","TV","Video"]`→30 部（斗破苍穹剧场版、星辰变、神印王座…）；剧集详情加载“共 8 集”与分集按钮正常 |
+| v0.6.2 | 导航焦点 | 去掉虚线焦点框，改为 1px Accent 圆角描边（截图确认） |
 ## 工程结构
 
 ```
@@ -163,8 +173,8 @@ FntvWin/
   tests/                        预留单元测试目录
   dist/
     FntvWin/                    Release 自包含输出（v0.6.0，目录版，exe 已签名）
-    FntvWin-0.6.1-win-x64.zip   发布压缩包（便携目录版，已签名）
-    FntvWin-0.6.1-win-x64.exe   单文件 exe（自包含 + 内嵌 libmpv，已签名）
+    FntvWin-0.6.2-win-x64.zip   发布压缩包（便携目录版，已签名）
+    FntvWin-0.6.2-win-x64.exe   单文件 exe（自包含 + 内嵌 libmpv，已签名）
 ```
 
 ### 构建
@@ -194,7 +204,7 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe player --user <账号> --
 tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pass <密码>
 ```
 
-## 已知限制（v0.6.1）
+## 已知限制（v0.6.2）
 
 - 未实现：类型/地区/年份/分辨率筛选标签、弹幕、跳过片头片尾、多账户、远程 FN Connect、SQLite 元数据与图片磁盘缓存（当前为内存缓存）。
 - 外挂字幕仅支持手动加载本地字幕文件；NAS 侧挂字幕文件与 STRM 侧挂字幕尚未接入。
@@ -222,4 +232,5 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pa
 | v0.6.0 | 自动更新端到端 | 以 0.5.2 标识的单文件测试 exe 启动 → 顶栏 `发现新版本 v0.6.0` → 内嵌设置 → 更新显示 `发现新版本 v0.6.0（当前 v0.5.2）。` 与说明 → 下载并安装约 16 秒完成替换并重启；新 exe 哈希 `CDBA9701…` 与 Release 资产一致、版本 0.6.0、签名 `Valid` |
 
 
-| v0.6.1 | 发布 | Release `v0.6.1` 附 `FntvWin-0.6.1-win-x64.exe`（116.1 MB，SHA256 `C5DF9BD7…BC0CF`）、`FntvWin-0.6.1-win-x64.zip`（118.1 MB，SHA256 `7AC537FE…2BEE2`）、`update.json`（latest 通道已指向 0.6.1） |
+| v0.6.1 | 发布 | Release `v0.6.1` 附 `FntvWin-0.6.2-win-x64.exe`（116.1 MB，SHA256 `C5DF9BD7…BC0CF`）、`FntvWin-0.6.2-win-x64.zip`（118.1 MB，SHA256 `7AC537FE…2BEE2`）、`update.json`（latest 通道已指向 0.6.1） |
+

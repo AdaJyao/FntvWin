@@ -842,3 +842,30 @@ hdr-compute-peak=yes
   - `FntvWin-0.6.1-win-x64.zip` 118.1 MB — SHA256 `7AC537FE5ADF1770220B344152EB09F9E37EC62D42AF903F36CD5A07DA32BEE2`
   - `update.json` v0.6.1（`releases/latest/download/update.json` 已返回 0.6.1）。
 - 提交：`v0.6.1: 修复播放器首次鼠标点击失效、主题文字对比度、设置页布局与首选显卡下拉`、`v0.6.1: 发布 update.json`。
+
+---
+
+## 26. v0.6.2 媒体库展示逻辑修复（2027-01-02）
+
+### 26.1 问题
+- 用户截图显示：剧集库出现 `Episode #2.2 / 第 1 季 / 进入伟大航路` 等分集/分季卡片（显示 2323 部）；动漫库出现 `圣皇陨落 / 一尝屈辱 / 引君入瓮` 等分集（显示 1471 部）。页面把 TV / Season / Episode 全部混排。
+
+### 26.2 根因与接口验证
+- `FnApiClient.GetItemsAsync` 请求 `/v/api/v1/item/list` 的 body 只有 `ancestor_guid / exclude_grouped_video / sort_type / sort_column / page / page_size`，服务端返回该库下所有层级条目（剧集库 2323 = 52 TV + 154 Season + 2117 Episode；动漫 1471 同理）。实测 `type/item_type/media_type/types/filters/category` 等字段均被服务端忽略。
+- 对照 NAS 官方 Web 前端（`/v/assets/*.js`，`dba38fcc…Blx54yIA.js` 的 `tagsParams`）：列表请求带 `tags: {type: [...]}`；电影库默认 `["Movie"]`，剧集库默认 `["TV"]`，混合库默认 `["Movie","TV","Directory","Video"]`（“全部”）。实测该字段生效：
+  - 剧集库 `tags.type=["TV"]` → total 52（银翼杀手2099 / Radioactive Emergency / 年少有为…）；
+  - 电影库 `tags.type=["Movie"]` → 603（野兽座驾 / 生化危机…）；
+  - 动漫库 `tags.type=["Movie","TV","Video"]` → 30（斗破苍穹剧场版 / 星辰变 / 神印王座…），另含 2 个 PV 视频，Directory=0。
+
+### 26.3 改动
+- `FnModels.cs`：`ItemListRequest` 新增 `Tags`（`ItemTags { Type: List<string> }`），JSON 序列化为 `"tags":{"type":[...]}`。
+- `FnApiClient.GetItemsAsync` 新增可选 `string[]? types`，非空时写入 `Tags`。
+- `MainWindow`：`_libraryTypes = LibraryTypes(db)`（`Movie→["Movie"]`、`TV→["TV"]`、`Mix/其他→["Movie","TV","Video"]`），`LoadPageAsync` 传入该过滤；翻页/排序继续使用同一过滤。
+- `App.xaml` NavItem：去掉 WPF 默认虚线焦点框（`FocusVisualStyle=Null`），键盘焦点改为 1px Accent 圆角描边。
+
+### 26.4 实测（Debug + UIA + PrintWindow）
+- 电影库：`603 部 · 已显示 60`（与官方一致）。
+- 剧集库：`52 部 · 已显示 52`，卡片 `银翼杀手2099 / Radioactive Emergency / 年少有为 / 暗影蜘蛛侠 / 七根心简…`，无分季/分集；截图 `docs/screenshots/library-tv.png`。
+- 动漫库：`30 部 · 已显示 30`，卡片 `斗破苍穹剧场版：双帝之战 / 星辰变 / 神印王座…`；截图 `docs/screenshots/library-anime.png`。
+- 剧集详情：点开《银翼杀手2099》→ 标题/评分 5.3/“选集”/“共 8 集 · 点击开始播放（进度自动写回 NAS）”/`第 1 集 冥府`、`第 2 集 世界缔造者` 按钮正常。
+- 构建 0 error；清理测试进程与 debug 数据（未触碰 `%LOCALAPPDATA%\FntvWin`——为用户当前 0.6.1 运行数据）。

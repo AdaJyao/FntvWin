@@ -94,6 +94,13 @@ public sealed class ItemListRequest
     public string SortColumn { get; set; } = "release_date";
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 30;
+    /// <summary>服务端标签过滤：tags.type（如 ["TV"] 只返回剧集；["Movie"] 只返回电影）。</summary>
+    public ItemTags? Tags { get; set; }
+}
+
+public sealed class ItemTags
+{
+    public List<string> Type { get; set; } = new();
 }
 
 public sealed class ItemListData

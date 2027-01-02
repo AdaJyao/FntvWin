@@ -47,7 +47,7 @@
                         </StackPanel>
                     </Border>
                     <Button Content="切换账号" Style="{StaticResource RowButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Height="28" Padding="8,0" FontSize="12" Foreground="{DynamicResource TextSecondary}" Click="Logout_Click"/>
-                    <TextBlock x:Name="FooterText" Text="v0.6.1 · 本地硬解 · 进度写回 NAS" Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="8,6,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="FooterText" Text="v0.6.2 · 本地硬解 · 进度写回 NAS" Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="8,6,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -412,4 +412,5 @@
         </Grid>
     </Grid>
 </Window>
+
 

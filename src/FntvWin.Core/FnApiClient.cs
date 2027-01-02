@@ -152,7 +152,7 @@ public sealed class FnApiClient : IDisposable
         => GetAsync<List<MediaDb>>("/v/api/v1/mediadb/list", ct);
 
     public Task<FnResponse<ItemListData>> GetItemsAsync(string ancestorGuid, int page, int pageSize,
-        string sortColumn = "release_date", string sortType = "DESC", CancellationToken ct = default)
+        string sortColumn = "release_date", string sortType = "DESC", string[]? types = null, CancellationToken ct = default)
     {
         var body = new ItemListRequest
         {
@@ -161,6 +161,7 @@ public sealed class FnApiClient : IDisposable
             PageSize = pageSize,
             SortColumn = sortColumn,
             SortType = sortType,
+            Tags = types is { Length: > 0 } ? new ItemTags { Type = types.ToList() } : null,
         };
         return PostAsync<ItemListData>("/v/api/v1/item/list", body, ct);
     }
