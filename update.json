@@ -1,10 +1,10 @@
 {
-  "version": "0.6.1",
-  "tag": "v0.6.1",
-  "name": "FntvWin v0.6.1 — 播放器鼠标/主题可读性/设置布局修复",
-  "exe_url": "https://github.com/AdaJyao/FntvWin/releases/download/v0.6.1/FntvWin-0.6.1-win-x64.exe",
-  "size": 121769056,
-  "sha256": "c5df9bd790849d11bd97364a4e239c4a4adc6f837e42edc6a26a7238b10bc0cf",
-  "release_url": "https://github.com/AdaJyao/FntvWin/releases/tag/v0.6.1",
-  "notes": "### 修复与改进（v0.6.1）\n- **播放器鼠标响应**：播放窗口在前台、控件层未激活时首次点击被 WPF 激活过程吞掉（点按钮没反应）。现鼠标移入/悬停或左键按下时主动激活控件层，全屏切换后重新激活——首次点击即生效。\n- **主题文字可读性**：主按钮/分段选中项/下拉选中项/播放键文字按 WCAG 对比度自动选黑或白，修复 Slate / Plum / Ember / Neon / Sunset 等浅色 hot 上白字看不清；海报 4K/HDR 徽标文字改用主题 light 色，浅色主题下不再隐形。\n- **设置页布局**：取消 900px 固定宽度，卡片铺满全宽，右侧不再空旷。\n- **首选显卡改为列表选择**：下拉列出 自动（由 mpv 选择）+ 系统显示适配器（本机：Intel / NVIDIA RTX 5080 / Todesk Virtual Display），选择即时保存。"
+  "version": "0.6.2",
+  "tag": "v0.6.2",
+  "name": "FntvWin v0.6.2 — 媒体库展示逻辑修复",
+  "exe_url": "https://github.com/AdaJyao/FntvWin/releases/download/v0.6.2/FntvWin-0.6.2-win-x64.exe",
+  "size": 121769384,
+  "sha256": "351a76c0e362200a08c4d9f2b6386a8fdf33343c80d256993c809b82da883918",
+  "release_url": "https://github.com/AdaJyao/FntvWin/releases/tag/v0.6.2",
+  "notes": "### 修复（v0.6.2）\n- **媒体库展示逻辑**：列表请求未带类型过滤，剧集/动漫库把 TV、Season、Episode 混在一起（如剧集库 2323 条分集、动漫库 1471 条分集）。现按飞牛影视 Web 端约定在 item/list 请求体加 `tags:{type:[...]}` 由服务端过滤：\n  - 电影库 `[\"Movie\"]` → 603 部\n  - 剧集库 `[\"TV\"]` → 52 部剧集本体（银翼杀手2099 / Radioactive Emergency / 年少有为…）\n  - 动漫/混合库 `[\"Movie\",\"TV\",\"Video\"]` → 30 部（斗破苍穹剧场版 / 星辰变 / 神印王座…，含 2 个 PV 视频）\n- 详情、选集、播放正常（《银翼杀手2099》共 8 集）；导航项去掉默认虚线焦点框，改为 1px 主题色圆角描边。"
 }
