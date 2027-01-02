@@ -1,10 +1,10 @@
 {
-  "version": "0.5.2",
-  "tag": "v0.5.2",
-  "name": "FntvWin v0.5.2 — 自动更新",
-  "exe_url": "https://github.com/AdaJyao/FntvWin/releases/download/v0.5.2/FntvWin-0.5.2-win-x64.exe",
-  "size": 121760056,
-  "sha256": "fadfc6215b7e6bd989aad93dda73a84c85c4782c097ada081a166dd6c84c6df1",
-  "release_url": "https://github.com/AdaJyao/FntvWin/releases/tag/v0.5.2",
-  "notes": "### 新增：自动更新\n- 启动后静默检查 GitHub 最新版本；有新版本时主界面顶栏显示「发现新版本 vX.Y.Z」，点击进入「设置 → 更新」。\n- 设置 → 更新：显示当前版本、检查更新、更新说明、打开发布页面；单文件 exe 支持一键「下载并安装」。\n- 下载后校验 SHA256 与签名证书（CN=AdaJyao），通过后由独立脚本替换 exe 并自动重启；目录版（便携文件夹）提示打开发布页面下载新版压缩包。\n- 更新检查优先读取 Release 资产 update.json（releases/latest/download/update.json，不受 GitHub API 限流），API 仅作回退。"
+  "version": "0.6.0",
+  "tag": "v0.6.0",
+  "name": "FntvWin v0.6.0 — BatteryHub 设计系统重构",
+  "exe_url": "https://github.com/AdaJyao/FntvWin/releases/download/v0.6.0/FntvWin-0.6.0-win-x64.exe",
+  "size": 121768176,
+  "sha256": "cdba9701ab05c1b9ea36e415df2819115f4a15c861305cb3ee42d61ea9f0e429",
+  "release_url": "https://github.com/AdaJyao/FntvWin/releases/tag/v0.6.0",
+  "notes": "### 界面：BatteryHub 设计系统重构\n- 28 套主题色板（14 暗 + 14 亮；默认 Onyx / Pearl），主题模式跟随系统 / 深色 / 浅色；旧版 5 套主题自动迁移。\n- 无边框单窗口仪表盘：左侧 212px 图标导航（选中 tile 条 + hot 图标 + Bold）、自绘标题带、顶栏搜索/排序/更新/刷新/最小化/最大化/关闭图标按钮。\n- 设置内嵌主窗口：外观（主题模式/主题色板/重置位置）、播放与解码、更新、账号与关于；改动即时保存生效，无保存/取消按钮；非法缓存/音量输入行内提示且不保存。\n- 单实例（再次运行 exe 唤起已有窗口）；窗口位置/大小/最大化记忆；关闭按钮/Esc 只隐藏到后台（播放窗口保持独立），设置内“退出应用”才真正退出。\n- 登录页、详情页、播放器控件层全主题化，控件层动效 130–160ms。\n- 修复：设置/详情页隐藏搜索与排序；主题模式单选框改 Checked 事件（无障碍/键盘选中生效）；无边框最大化内缩补偿；隐藏时解除播放窗口 Owner；设置原子写。\n\n### 下载\n- `FntvWin-0.6.0-win-x64.exe`：单文件 exe（已签名，116 MB），自包含 .NET 8 + libmpv。\n- `FntvWin-0.6.0-win-x64.zip`：便携目录版（已签名，118 MB）。\n- `update.json`：更新清单（v0.6.0）。"
 }
