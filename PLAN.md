@@ -869,3 +869,10 @@ hdr-compute-peak=yes
 - 动漫库：`30 部 · 已显示 30`，卡片 `斗破苍穹剧场版：双帝之战 / 星辰变 / 神印王座…`；截图 `docs/screenshots/library-anime.png`。
 - 剧集详情：点开《银翼杀手2099》→ 标题/评分 5.3/“选集”/“共 8 集 · 点击开始播放（进度自动写回 NAS）”/`第 1 集 冥府`、`第 2 集 世界缔造者` 按钮正常。
 - 构建 0 error；清理测试进程与 debug 数据（未触碰 `%LOCALAPPDATA%\FntvWin`——为用户当前 0.6.1 运行数据）。
+
+### 26.5 发布（v0.6.2）
+- Release `v0.6.2`（已签名）：
+  - `FntvWin-0.6.2-win-x64.exe` 116.13 MB — SHA256 `351A76C0E362200A08C4D9F2B6386A8FDF33343C80D256993C809B82DA883918`
+  - `FntvWin-0.6.2-win-x64.zip` 118.1 MB — SHA256 `02FE64DFE06487B9574CC4BBE3E64EABE983EB733ADD9115A3158D0F1CCFA960`
+  - `update.json` 已更新为 v0.6.2，latest 通道确认指向 0.6.2。
+- 备注：测试时发现用户桌面正在运行 0.6.1（文件名仍为 FntvWin-0.5.2-win-x64.exe，进程名带版本后缀），占用单实例互斥导致新调试实例退出；已先关闭该实例完成验证。`%LOCALAPPDATA%\FntvWin`（用户 0.6.1 运行数据）未触碰。

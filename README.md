@@ -234,3 +234,5 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pa
 
 | v0.6.1 | 发布 | Release `v0.6.1` 附 `FntvWin-0.6.2-win-x64.exe`（116.1 MB，SHA256 `C5DF9BD7…BC0CF`）、`FntvWin-0.6.2-win-x64.zip`（118.1 MB，SHA256 `7AC537FE…2BEE2`）、`update.json`（latest 通道已指向 0.6.1） |
 
+
+| v0.6.2 | 发布 | Release `v0.6.2` 附 `FntvWin-0.6.2-win-x64.exe`（116.1 MB，SHA256 `351A76C0…83918`）、`FntvWin-0.6.2-win-x64.zip`（118.1 MB，SHA256 `02FE64DF…FA960`）、`update.json`（latest 已指向 0.6.2） |
