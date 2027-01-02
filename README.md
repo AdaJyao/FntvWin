@@ -209,3 +209,5 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pa
 
 - 随包的 mpv / libmpv 来自 shinchiro 的 GPLv2+ 构建；对外分发时请随附 mpv 许可与源码获取方式。
 - 参考的开源项目（fntv-electron、fnos-tv、fntv_danmu_all、fnos-external-player）仅用于协议观察，未复制其代码。
+
+| v0.6.0 | 自动更新端到端 | 以 0.5.2 标识的单文件测试 exe 启动 → 顶栏 `发现新版本 v0.6.0` → 内嵌设置 → 更新显示 `发现新版本 v0.6.0（当前 v0.5.2）。` 与说明 → 下载并安装约 16 秒完成替换并重启；新 exe 哈希 `CDBA9701…` 与 Release 资产一致、版本 0.6.0、签名 `Valid` |

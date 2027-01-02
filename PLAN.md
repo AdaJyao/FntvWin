@@ -810,3 +810,11 @@ hdr-compute-peak=yes
 
 ### 24.5 发布
 - 见下一节（v0.6.0 发布记录 / 更新链路复测）。
+
+### 24.5 v0.6.0 发布与更新链路复测
+- 产物（Release `v0.6.0`，已签名，`gh release view` digest 与本地一致）：
+  - `FntvWin-0.6.0-win-x64.exe` 116.13 MB — SHA256 `CDBA9701AB05C1B9EA36E415DF2819115F4A15C861305CB3EE42D61EA9F0E429`
+  - `FntvWin-0.6.0-win-x64.zip` 118.09 MB — SHA256 `0B1A9211DC5B63779C90CB4C2395EE76EE002B13ACABCD199A0098A1B72089E4`
+  - `update.json` — 已更新为 v0.6.0（version/tag/exe_url/size/sha256/notes）。
+- 更新链路端到端复测：以 `-p:Version=0.5.2 -p:AssemblyVersion=0.5.2.0` 发布并签名的单文件测试 exe 放入独立空目录启动 → 顶栏按钮 `发现新版本 v0.6.0` → 点击进入内嵌“设置 → 更新”：`当前版本 v0.5.2`、`发现新版本 v0.6.0（当前 v0.5.2）。`、更新说明与“下载并安装/打开发布页面” → 点击下载并安装约 16 秒完成下载、SHA256/签名校验、替换（`update.log`：`replaced=True`、`launched target`）→ 新 exe 哈希 `CDBA9701…429`、版本 0.6.0、签名 `Valid`；测试数据与临时目录已清理。
+- 说明：清理时发现 `%LOCALAPPDATA%\FntvWin` 下存在 1/2 12:09–12:10 由旧单文件版（非便携模式）生成的数据（旧格式 settings + 令牌），已随测试清理删除；如仍使用单文件默认数据目录，需要重新登录一次。
