@@ -835,3 +835,10 @@ hdr-compute-peak=yes
 - 主题：28 套对比度脚本（解析 28 项后无低于 4.5 的 Accent 对）；Neon 设置页截图选中“深色”分段为浅蓝底深字；Pearl 主界面 4K 徽标为深色字。
 - 设置页：全宽铺满（截图 settings.png / theme-light.png 已更新为 v0.6.1 版）；GPU 下拉 UIA 展开列出 4 项。
 - 收尾：关闭应用、`dist`/`debug` 数据清空、服务端电影进度读回 ts=39 已还原 0、pending 为空。
+
+### 25.3 发布（v0.6.1）
+- Release `v0.6.1`（已签名，`gh release view` digest 与本地一致）：
+  - `FntvWin-0.6.1-win-x64.exe` 116.13 MB — SHA256 `C5DF9BD790849D11BD97364A4E239C4A4ADC6F837E42EDC6A26A7238B10BC0CF`
+  - `FntvWin-0.6.1-win-x64.zip` 118.1 MB — SHA256 `7AC537FE5ADF1770220B344152EB09F9E37EC62D42AF903F36CD5A07DA32BEE2`
+  - `update.json` v0.6.1（`releases/latest/download/update.json` 已返回 0.6.1）。
+- 提交：`v0.6.1: 修复播放器首次鼠标点击失效、主题文字对比度、设置页布局与首选显卡下拉`、`v0.6.1: 发布 update.json`。

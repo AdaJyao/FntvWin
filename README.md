@@ -221,3 +221,5 @@ tools\FntvProbe\bin\Debug\net8.0-windows\FntvProbe.exe seed --user <账号> --pa
 
 | v0.6.0 | 自动更新端到端 | 以 0.5.2 标识的单文件测试 exe 启动 → 顶栏 `发现新版本 v0.6.0` → 内嵌设置 → 更新显示 `发现新版本 v0.6.0（当前 v0.5.2）。` 与说明 → 下载并安装约 16 秒完成替换并重启；新 exe 哈希 `CDBA9701…` 与 Release 资产一致、版本 0.6.0、签名 `Valid` |
 
+
+| v0.6.1 | 发布 | Release `v0.6.1` 附 `FntvWin-0.6.1-win-x64.exe`（116.1 MB，SHA256 `C5DF9BD7…BC0CF`）、`FntvWin-0.6.1-win-x64.zip`（118.1 MB，SHA256 `7AC537FE…2BEE2`）、`update.json`（latest 通道已指向 0.6.1） |
