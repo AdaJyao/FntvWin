@@ -4,7 +4,7 @@
         xmlns:wfi="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
         Icon="/Assets/app.ico"
         Title="播放" Width="1280" Height="760" MinWidth="900" MinHeight="480"
-        Background="Black" WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI"
+        Background="Black" WindowStartupLocation="CenterOwner" FontFamily="{StaticResource UiFont}"
         Closing="Window_Closing" PreviewKeyDown="Window_PreviewKeyDown">
     <Grid>
         <wfi:WindowsFormsHost x:Name="Host" Background="Black"/>

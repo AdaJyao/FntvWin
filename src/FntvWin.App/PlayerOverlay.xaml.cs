@@ -44,6 +44,9 @@ public partial class PlayerOverlay : Window
     private bool _listOpen;
     private Button? _listAnchor;
 
+    private static Brush PlayerBrush(string key)
+        => Application.Current?.TryFindResource(key) as Brush ?? Brushes.White;
+
     public PlayerOverlay(PlayerWindow player)
     {
         _player = player;
@@ -281,7 +284,7 @@ public partial class PlayerOverlay : Window
             {
                 Text = e.Label,
                 FontSize = 13,
-                Foreground = Brushes.White,
+                Foreground = PlayerBrush("PlayerText"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = 330,
@@ -316,7 +319,9 @@ public partial class PlayerOverlay : Window
 
     private void PositionList(Button anchor)
     {
+        ListPanel.BeginAnimation(UIElement.OpacityProperty, null);
         ListPanel.Visibility = Visibility.Visible;
+        ListPanel.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(130)));
         Root.UpdateLayout();
         ListPanel.UpdateLayout();
         var p = anchor.TranslatePoint(new Point(0, 0), Root);
@@ -385,7 +390,7 @@ public partial class PlayerOverlay : Window
         {
             Text = text,
             FontSize = 12,
-            Foreground = Brushes.White,
+            Foreground = PlayerBrush("PlayerText"),
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxWidth = 110,
             Margin = new Thickness(6, 0, 0, 0),
@@ -395,7 +400,7 @@ public partial class PlayerOverlay : Window
         sp.Children.Add(new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M 2,4 L 6,8 L 10,4"),
-            Stroke = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
+            Stroke = PlayerBrush("PlayerText"),
             StrokeThickness = 1.6,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
@@ -418,7 +423,7 @@ public partial class PlayerOverlay : Window
             canvas.Children.Add(new System.Windows.Shapes.Path
             {
                 Data = Geometry.Parse(data),
-                Stroke = Brushes.White,
+                Stroke = PlayerBrush("PlayerText"),
                 StrokeThickness = thickness,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
@@ -462,7 +467,7 @@ public partial class PlayerOverlay : Window
         _controlsVisible = false;
         Chrome.IsHitTestVisible = false;
         Root.Cursor = Cursors.None;
-        Chrome.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(240)));
+        Chrome.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, TimeSpan.FromMilliseconds(140)));
     }
 
     private void ResetActivity() => _lastActivityUtc = DateTime.UtcNow;

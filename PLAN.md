@@ -775,3 +775,38 @@ hdr-compute-peak=yes
 - 执行 `icacls "H:\Code_project\deepseek harness\Project\05-项目\FntvWin" /setintegritylevel "(OI)(CI)M" /T`（1654 个文件全部成功），目录及子项标签变为 `Medium Mandatory Level`；新创建文件继承 `Medium Mandatory Level`。
 - 验证：修复后 `dist\FntvWin-0.5.2-win-x64.exe` 直接启动 → 进入“飞牛影视 · 登录”；`dist\FntvWin\FntvWin.exe`（目录版）同样正常启动。之后清理了测试进程、`%LOCALAPPDATA%\FntvWin`、`dist\FntvWin\data` 与 `%TEMP%\.net\FntvWin*` 解压目录。
 - 新增 `tools/fix-integrity.ps1`（默认对整个项目目录树递归设为 Medium），并在 README 增加“故障排查”说明；发布资产本身无需改动（下载到普通目录不受该标签影响）。
+
+---
+
+## 24. v0.6.0 BatteryHub 设计系统重构与异常检查（2027-01-02）
+
+### 24.1 依据与范围
+- 依据：用户 2027-01-02 规则“所有 Windows 桌面软件默认采用 BatteryHub 设计系统”，规范 `05-项目/_设计参考/BatteryHub-Windows桌面设计系统.md`（v1.0）。完整落地与偏差见 `docs/设计系统-BatteryHub落地记录.md`。
+- 重构：主题系统（28 套色板、system/dark/light、旧主题迁移、原子写）、无边框单窗口仪表盘（自绘标题带 + 212px 图标导航 + 顶栏图标按钮）、设置内嵌主窗口（删除 SettingsWindow、即时保存）、单实例与唤起、窗口位置/大小/最大化记忆、关闭隐藏到后台 + 设置内退出、播放器控件层主题化与 130–160ms 动效、登录页重绘。
+
+### 24.2 文件
+- 改：`AppSettings.cs`（ThemeMode/ThemeDark/ThemeLight/窗口记忆/NormalizeTheme/原子保存）、`ThemeManager.cs`（28 套 Palette + 语义 Brush 派生 + ApplyFromSettings）、`App.xaml(.cs)`（字体/组件样式/单实例 Mutex+事件/系统主题监听/ExitApp）、`WindowChrome.cs`（Aero 圆角）、`MainWindow.xaml(.cs)`（无边框仪表盘/导航图标/页面状态/窗口记忆/Closing 拦截）、新增 `MainWindow.Settings.cs`（内嵌设置/更新/窗口记忆逻辑）、`LoginWindow.xaml`、`PlayerOverlay.xaml(.cs)`、`PlayerWindow.xaml(.cs)`、`FntvWin.App.csproj`（0.6.0）。
+- 删除：`SettingsWindow.xaml`、`SettingsWindow.xaml.cs`。
+- 文档/截图：`README.md` 重写为 v0.6.0；`docs/screenshots/` 更新为 library / library-ocean / settings / theme-light(Pearl) / detail / login / player / player-list；新增 `docs/设计系统-BatteryHub落地记录.md`。
+
+### 24.3 检查并修复的异常
+1. 设置页/详情页仍显示搜索框与“最近发行”排序 → 按页面隐藏/恢复。
+2. 主题模式 RadioButton 原绑 `Click`，UIA 无障碍选中只触发 `Checked` → 改绑 `Checked`。
+3. 旧 `theme` 字段迁移只存在内存 → 启动时归一化后原子保存。
+4. 无边框最大化窗口外扩 ~5 物理像素 → 最大化时 `RootGrid.Margin=4` DIP 补偿。
+5. 主窗口隐藏时 Owner 播放窗口一并隐藏、关闭播放窗后无入口 → 隐藏前解除 Owner、播放窗口关闭时重新显示主窗。
+6. 导航项/图标按钮 UIA Name 为空 → 设置 `AutomationProperties.Name`，最大化按钮名称随状态更新。
+7. 媒体库失败时设置导航缺失 → 失败路径同样 `BuildNav()`。
+
+### 24.4 实测（Debug + UIA + PrintWindow + PIL）
+- 主界面 Onyx / Ocean、设置页 Onyx / Pearl / Ocean 截图确认布局、色板、图标、圆角、细滚动条正常；Ocean 截图见 `library-ocean.png`。
+- 主题：暗色→浅色（Pearl）→深色→Ocean 色板，`settings.json` 落盘 `themeMode=light/themeLight=pearl`、`themeMode=dark/themeDark=ocean`；新安装默认 `themeMode=system`（系统 AppsUseLightTheme=1 → Pearl 登录页）。
+- 设置校验：缓存 9999 → 行内提示且 `cacheMb` 保持 768；改回 768 提示消失。
+- 窗口记忆：SetWindowPos 到物理 (200,160) 1650×1020 → 保存 DIP 133,107,1100×680；重启还原 (200,161)1650×1020；最大化 3850×2170 → 还原；重置位置居中 2100×1320。
+- 单实例/隐藏/退出：点关闭 → procs=1、visible=False；再次启动 exe → procs=1、visible=True、第二实例退出；设置 → 退出应用 → procs=0。
+- Esc：设置页 Esc → 电影浏览页（标题/副标题恢复）；浏览页 Esc → 隐藏。
+- 播放：Ocean 主题下控件层强调色随主题、字幕列表正常；关闭后服务端 ts=10、pending 为空并还原 0。
+- 构建：Debug 0 error（仅 WFAC010 既有提示）。
+
+### 24.5 发布
+- 见下一节（v0.6.0 发布记录 / 更新链路复测）。

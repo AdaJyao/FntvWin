@@ -15,8 +15,48 @@ public sealed class AppSettings
     public int CacheMb { get; set; } = 768;
     public string PreferredGpu { get; set; } = "";
     public int Volume { get; set; } = 100;
-    /// <summary>界面主题：midnight / obsidian / mocha / aurora / light。</summary>
-    public string Theme { get; set; } = "midnight";
+    /// <summary>主题模式：system（跟随系统）/ dark（深色）/ light（浅色）。</summary>
+    public string ThemeMode { get; set; } = "system";
+    /// <summary>深色模式使用的 BatteryHub 色板 id（默认 onyx）。</summary>
+    public string ThemeDark { get; set; } = "onyx";
+    /// <summary>浅色模式使用的 BatteryHub 色板 id（默认 pearl）。</summary>
+    public string ThemeLight { get; set; } = "pearl";
+    /// <summary>旧版主题字段（仅用于迁移，迁移后清空）。</summary>
+    public string Theme { get; set; } = "";
+
+    // 主窗口位置/大小记忆（BatteryHub 约定），int.MinValue 表示未记录
+    public int MainWinX { get; set; } = int.MinValue;
+    public int MainWinY { get; set; } = int.MinValue;
+    public int MainWinW { get; set; } = 0;
+    public int MainWinH { get; set; } = 0;
+    public bool MainWinMax { get; set; }
+
+    /// <summary>把旧版主题 id 迁移到 BatteryHub 色板 + 主题模式。</summary>
+    public void NormalizeTheme()
+    {
+        string legacy = (Theme ?? "").Trim().ToLowerInvariant();
+        if (legacy.Length > 0)
+        {
+            switch (legacy)
+            {
+                case "midnight": ThemeDark = "onyx"; ThemeMode = "dark"; break;
+                case "obsidian": ThemeDark = "graphite"; ThemeMode = "dark"; break;
+                case "mocha": ThemeDark = "umber"; ThemeMode = "dark"; break;
+                case "aurora": ThemeDark = "aurora"; ThemeMode = "dark"; break;
+                case "light": ThemeLight = "pearl"; ThemeMode = "light"; break;
+                default:
+                    if (legacy is "onyx" or "umber" or "graphite" or "ocean" or "slate" or "pine" or "neon" or "plum" or "ember" or "sunset" or "volt" or "gray" or "blackvanilla")
+                    { ThemeDark = legacy; ThemeMode = "dark"; }
+                    else if (legacy is "pearl" or "linen" or "sage" or "lilac" or "snow" or "vanilla" or "sakura" or "lagoon" or "apricot" or "matcha" or "glacier" or "cherry" or "prism" or "silver")
+                    { ThemeLight = legacy; ThemeMode = "light"; }
+                    break;
+            }
+            Theme = "";
+        }
+        if (ThemeMode is not ("system" or "dark" or "light")) ThemeMode = "system";
+        if (string.IsNullOrWhiteSpace(ThemeDark)) ThemeDark = "onyx";
+        if (string.IsNullOrWhiteSpace(ThemeLight)) ThemeLight = "pearl";
+    }
 
     public string EffectiveHwdec => HwdecMode switch
     {
@@ -99,15 +139,28 @@ public sealed class SettingsStore
         try
         {
             if (File.Exists(SettingsPath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsPath), Opts) ?? new AppSettings();
+            {
+                var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsPath), Opts) ?? new AppSettings();
+                s.NormalizeTheme();
+                return s;
+            }
         }
         catch { }
-        return new AppSettings();
+        var fresh = new AppSettings();
+        fresh.NormalizeTheme();
+        return fresh;
     }
 
     public void Save(AppSettings s)
     {
-        try { File.WriteAllText(SettingsPath, JsonSerializer.Serialize(s, Opts)); LastError = null; }
+        try
+        {
+            // 原子写：先写临时文件再替换，避免进程中断留下半截 JSON
+            string tmp = SettingsPath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(s, Opts));
+            File.Move(tmp, SettingsPath, true);
+            LastError = null;
+        }
         catch (Exception ex) { LastError = "保存设置失败：" + ex.Message; }
     }
 

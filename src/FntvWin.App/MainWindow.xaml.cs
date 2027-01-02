@@ -41,20 +41,37 @@ public partial class MainWindow : Window
     private readonly List<CardRefs> _cards = new();
     private double _cardImgW = 164;
     private DispatcherTimer? _resizeTimer;
+    private DispatcherTimer? _windowSaveTimer;
+    private bool _windowReady;
+    private bool _allowClose;
+    private bool _inSettings;
+    private bool _prevDetail;
+    private string _savedBrowseTitle = "", _savedBrowseSub = "";
+    private string _detailHeaderTitle = "", _detailHeaderSub = "";
+    private RadioButton? _navSettings;
 
     public MainWindow()
     {
         InitializeComponent();
-        WindowChrome.Attach(this);
+        WindowChrome.Attach(this, rounded: true);
         ServerText.Text = _app.Settings.ServerUrl;
+        AccountText.Text = _app.Settings.Username;
+        FooterText.Text = $"v{UpdateService.CurrentVersionText} · 本地硬解 · 进度写回 NAS";
+        RestoreWindowBounds();
+        InitSettingsPage();
         _resizeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(70) };
         _resizeTimer.Tick += (_, _) => { _resizeTimer!.Stop(); RecalcCardSize(); };
         PosterPanel.SizeChanged += (_, _) => { _resizeTimer?.Stop(); _resizeTimer?.Start(); };
+        _windowSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
+        _windowSaveTimer.Tick += (_, _) => { _windowSaveTimer!.Stop(); SaveWindowState(); };
+        SizeChanged += (_, _) => ScheduleSaveWindow();
+        LocationChanged += (_, _) => ScheduleSaveWindow();
         Loaded += MainWindow_Loaded;
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        _windowReady = true;
         _ = CheckUpdateSilentlyAsync();
         await LoadLibrariesAsync();
     }
@@ -67,10 +84,12 @@ public partial class MainWindow : Window
         {
             var info = await UpdateService.CheckLatestAsync();
             if (info is null) return;
+            _updateInfo = info;
             Dispatcher.Invoke(() =>
             {
                 UpdateBtn.Content = $"发现新版本 v{info.VersionText}";
                 UpdateBtn.Visibility = Visibility.Visible;
+                ApplyUpdateInfoToSettings();
             });
         }
         catch { /* 网络不可用时静默忽略 */ }
@@ -78,20 +97,22 @@ public partial class MainWindow : Window
 
     private void UpdateChip_Click(object sender, RoutedEventArgs e)
     {
-        Settings_Click(sender, e);
+        ShowSettings();
     }
 
     // ───────────────────────── 媒体库 / 导航 ─────────────────────────
 
     private async Task LoadLibrariesAsync()
     {
-        if (_app.Api is null) { _app.ShowLogin(); Close(); return; }
+        if (_app.Api is null) { _app.ShowLogin(); _allowClose = true; Close(); return; }
         try
         {
             SubHeaderText.Text = "正在连接 NAS…";
             var resp = await _app.Api.GetMediaDbsAsync();
             if (!resp.IsSuccess)
             {
+                _dbs = new();
+                BuildNav();
                 SubHeaderText.Text = "";
                 ShowToast("加载媒体库失败：" + resp.Msg);
                 return;
@@ -116,47 +137,81 @@ public partial class MainWindow : Window
     {
         NavPanel.Children.Clear();
         _navLibs.Clear();
+        _navSettings = null;
 
-        _navContinue = MakeNavItem("继续观看");
+        _navContinue = MakeNavItem("继续观看", "\uE81C");
         _navContinue.Checked += async (_, _) => { if (!_suppressNav) await LoadContinueAsync(); };
         NavPanel.Children.Add(_navContinue);
 
-        var sec = new TextBlock { Text = "媒体库", FontSize = 11, Margin = new Thickness(12, 18, 0, 8), FontWeight = FontWeights.SemiBold };
+        var sec = new TextBlock { Text = "媒体库", FontSize = 10, Margin = new Thickness(10, 16, 0, 8), FontWeight = FontWeights.Bold };
         sec.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
         NavPanel.Children.Add(sec);
 
         foreach (var db in _dbs)
         {
             var d = db;
-            var rb = MakeNavItem(d.Title);
+            var rb = MakeNavItem(d.Title, LibraryIcon(d));
             rb.Checked += async (_, _) => { if (!_suppressNav) await LoadLibraryAsync(d); };
             _navLibs.Add((rb, d));
             NavPanel.Children.Add(rb);
         }
+
+        var sec2 = new TextBlock { Text = "通用", FontSize = 10, Margin = new Thickness(10, 16, 0, 8), FontWeight = FontWeights.Bold };
+        sec2.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        NavPanel.Children.Add(sec2);
+        _navSettings = MakeNavItem("设置", "\uE713");
+        _navSettings.Checked += (_, _) => { if (!_suppressNav) ShowSettings(); };
+        NavPanel.Children.Add(_navSettings);
     }
 
-    private RadioButton MakeNavItem(string text) => new()
+    private static string LibraryIcon(MediaDb db)
     {
-        Content = text,
-        Style = (Style)FindResource("NavItem"),
-        GroupName = "nav",
-    };
+        string t = db.Title ?? "";
+        if (t.Contains("动漫") || t.Contains("动画")) return "\uE734";
+        if (t.Contains("剧") || t.Contains("TV") || t.Contains("电视")) return "\uE7F4";
+        return "\uE8B2";
+    }
+
+    private RadioButton MakeNavItem(string text, string icon)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        sp.Children.Add(new TextBlock
+        {
+            Text = icon,
+            FontFamily = (FontFamily)FindResource("IconFont"),
+            FontSize = 14,
+            Width = 22,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        sp.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        var rb = new RadioButton
+        {
+            Content = sp,
+            Style = (Style)FindResource("NavItem"),
+            GroupName = "nav",
+        };
+        // UIA/读屏可访问名称（内容为图标+文字 StackPanel，默认 Name 为空）
+        System.Windows.Automation.AutomationProperties.SetName(rb, text);
+        return rb;
+    }
 
     private void UpdateNavChecked()
     {
         _suppressNav = true;
         try
         {
+            if (_navSettings is not null) _navSettings.IsChecked = _inSettings;
             if (_navContinue is not null) _navContinue.IsChecked = _mode == ViewMode.Continue;
             bool isLib = _mode == ViewMode.Library && _currentDb is not null;
             foreach (var (btn, db) in _navLibs)
-                btn.IsChecked = isLib && _currentDb!.Guid == db.Guid;
+                btn.IsChecked = !_inSettings && isLib && _currentDb!.Guid == db.Guid;
         }
         finally { _suppressNav = false; }
     }
 
     private async Task LoadLibraryAsync(MediaDb db)
     {
+        ExitSettingsUi();
         _mode = ViewMode.Library;
         _currentDb = db;
         _page = 0;
@@ -168,7 +223,7 @@ public partial class MainWindow : Window
         LoadMoreBtn.Visibility = Visibility.Collapsed;
         HeaderText.Text = db.Title;
         SubHeaderText.Text = "";
-        SortPanel.Visibility = Visibility.Visible;
+        SortCombo.Visibility = Visibility.Visible;
         _suppressSort = true;
         SortCombo.SelectedIndex = _sortIndex;
         _suppressSort = false;
@@ -236,11 +291,12 @@ public partial class MainWindow : Window
     private async Task LoadContinueAsync()
     {
         if (_app.Api is null) return;
+        ExitSettingsUi();
         _mode = ViewMode.Continue;
         _currentDb = null;
         DetailView.Visibility = Visibility.Collapsed;
         BrowseView.Visibility = Visibility.Visible;
-        SortPanel.Visibility = Visibility.Collapsed;
+        SortCombo.Visibility = Visibility.Collapsed;
         ClearCards();
         LoadMoreBtn.Visibility = Visibility.Collapsed;
         EmptyText.Text = "";
@@ -295,13 +351,14 @@ public partial class MainWindow : Window
     {
         string kw = (SearchBox.Text ?? "").Trim();
         if (kw.Length == 0 || _app.Api is null) return;
+        ExitSettingsUi();
         _mode = ViewMode.Search;
         _currentDb = null;
         _searchAll = new();
         _searchShown = 0;
         DetailView.Visibility = Visibility.Collapsed;
         BrowseView.Visibility = Visibility.Visible;
-        SortPanel.Visibility = Visibility.Collapsed;
+        SortCombo.Visibility = Visibility.Collapsed;
         ClearCards();
         LoadMoreBtn.Visibility = Visibility.Collapsed;
         EmptyText.Text = "";
@@ -437,7 +494,7 @@ public partial class MainWindow : Window
         var tbTitle = new TextBlock
         {
             Text = title,
-            FontSize = 13.5,
+            FontSize = 13,
             TextTrimming = TextTrimming.CharacterEllipsis,
             TextWrapping = TextWrapping.Wrap,
             MaxHeight = 40,
@@ -448,7 +505,7 @@ public partial class MainWindow : Window
         var tbSub = new TextBlock
         {
             Text = subtitle,
-            FontSize = 11.5,
+            FontSize = 11,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(2, 3, 2, 0),
         };
@@ -545,6 +602,20 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (!_inSettings && BrowseView.Visibility == Visibility.Visible)
+            {
+                _savedBrowseTitle = HeaderText.Text;
+                _savedBrowseSub = SubHeaderText.Text;
+            }
+            _inSettings = false;
+            SettingsView.Visibility = Visibility.Collapsed;
+            SearchBoxWrap.Visibility = Visibility.Collapsed;
+            SortCombo.Visibility = Visibility.Collapsed;
+            _detailHeaderTitle = item.Title;
+            _detailHeaderSub = item.Type switch { "TV" => "剧集", "Season" => "分季", "Episode" => "单集", _ => "影片" };
+            HeaderText.Text = _detailHeaderTitle;
+            SubHeaderText.Text = _detailHeaderSub;
+            UpdateNavChecked();
             _detailItem = item;
             _detailPlayInfo = null;
             _versions = new();
@@ -752,6 +823,8 @@ public partial class MainWindow : Window
 
     private async void Refresh_Click(object sender, RoutedEventArgs e)
     {
+        _inSettings = false;
+        SettingsView.Visibility = Visibility.Collapsed;
         DetailView.Visibility = Visibility.Collapsed;
         BrowseView.Visibility = Visibility.Visible;
         await LoadLibrariesAsync();
@@ -759,15 +832,14 @@ public partial class MainWindow : Window
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new SettingsWindow { Owner = this };
-        bool? ok = dlg.ShowDialog();
-        if (ok == true) ShowToast("设置已保存");
+        ShowSettings();
     }
 
     private void Logout_Click(object sender, RoutedEventArgs e)
     {
         _app.Store.SaveToken(null);
         _app.Api = null;
+        _allowClose = true;
         _app.ShowLogin();
         Close();
     }
@@ -776,6 +848,10 @@ public partial class MainWindow : Window
     {
         DetailView.Visibility = Visibility.Collapsed;
         BrowseView.Visibility = Visibility.Visible;
+        SearchBoxWrap.Visibility = Visibility.Visible;
+        SortCombo.Visibility = _mode == ViewMode.Library ? Visibility.Visible : Visibility.Collapsed;
+        HeaderText.Text = _savedBrowseTitle;
+        SubHeaderText.Text = _savedBrowseSub;
     }
 
     private async void LoadMore_Click(object sender, RoutedEventArgs e)
@@ -792,6 +868,7 @@ public partial class MainWindow : Window
         try { MessageBox.Show(this, message + "\n将返回登录页。", "飞牛影视", MessageBoxButton.OK, MessageBoxImage.Warning); } catch { }
         _app.Store.SaveToken(null);
         _app.Api = null;
+        _allowClose = true;
         _app.ShowLogin();
         Close();
     }

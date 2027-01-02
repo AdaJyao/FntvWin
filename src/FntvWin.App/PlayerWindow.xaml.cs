@@ -57,7 +57,17 @@ public partial class PlayerWindow : Window
         WindowChrome.Attach(this);
         _volume = Math.Clamp(app.Settings.Volume, 0, 100);
         Loaded += PlayerWindow_Loaded;
-        Closed += (_, _) => { try { _overlay?.Close(); } catch { } };
+        Closed += (_, _) =>
+        {
+            try { _overlay?.Close(); } catch { }
+            // 主窗口被隐藏到后台时，关闭播放窗口后重新显示主窗口
+            try
+            {
+                if (!_app.IsExiting && _app.MainWindow is Window mw && !mw.IsVisible)
+                    Dispatcher.BeginInvoke(new Action(() => _app.ShowOrActivate()));
+            }
+            catch { }
+        };
     }
 
     private async void PlayerWindow_Loaded(object sender, RoutedEventArgs e)

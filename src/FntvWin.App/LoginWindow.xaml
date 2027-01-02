@@ -1,32 +1,32 @@
 <Window x:Class="FntvWin.App.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="飞牛影视 · 登录" Width="500" Height="640" WindowStartupLocation="CenterScreen" Icon="/Assets/app.ico"
-        Background="{DynamicResource WindowBg}" ResizeMode="NoResize" FontFamily="Microsoft YaHei UI">
-    <Grid>
+        Title="飞牛影视 · 登录" Width="480" Height="600" WindowStartupLocation="CenterScreen" Icon="/Assets/app.ico"
+        Background="{DynamicResource WindowBg}" ResizeMode="NoResize" FontFamily="{StaticResource UiFont}" UseLayoutRounding="True">
+    <Grid Background="{DynamicResource WindowBg}" TextElement.Foreground="{DynamicResource TextPrimary}">
         <Rectangle Fill="{DynamicResource LoginBackdrop}"/>
-        <Border Width="416" Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource BorderDim}" BorderThickness="1"
-                CornerRadius="18" Padding="34,30" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Border Width="392" Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource BorderDim}" BorderThickness="1"
+                CornerRadius="15" Padding="32,28" VerticalAlignment="Center" HorizontalAlignment="Center">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <Image Width="46" Height="46" Source="/Assets/app-icon.png" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Image Width="44" Height="44" Source="/Assets/app-icon.png" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="飞牛影视" FontSize="22" FontWeight="Bold"/>
-                        <TextBlock Text="FntvWin · Windows 本地硬解客户端" Foreground="{DynamicResource TextSecondary}" FontSize="12" Margin="0,2,0,0"/>
+                        <TextBlock Text="飞牛影视" FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="Bold"/>
+                        <TextBlock Text="FntvWin · Windows 本地硬解客户端" Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,3,0,0"/>
                     </StackPanel>
                 </StackPanel>
-                <Border Height="1" Background="{DynamicResource BorderDim}" Margin="0,22,0,20"/>
+                <Border Height="1" Background="{DynamicResource BorderDim}" Margin="0,20,0,18"/>
 
                 <TextBlock Text="服务器地址" Style="{StaticResource SectionTitle}"/>
-                <TextBox x:Name="ServerBox" Height="38"/>
-                <TextBlock Text="用户名" Style="{StaticResource SectionTitle}" Margin="0,12,0,8"/>
-                <TextBox x:Name="UserBox" Height="38"/>
-                <TextBlock Text="密码" Style="{StaticResource SectionTitle}" Margin="0,12,0,8"/>
-                <PasswordBox x:Name="PassBox" Height="38"/>
+                <TextBox x:Name="ServerBox" Height="34"/>
+                <TextBlock Text="用户名" Style="{StaticResource SectionTitle}" Margin="2,12,0,8"/>
+                <TextBox x:Name="UserBox" Height="34"/>
+                <TextBlock Text="密码" Style="{StaticResource SectionTitle}" Margin="2,12,0,8"/>
+                <PasswordBox x:Name="PassBox" Height="34"/>
 
-                <Button x:Name="LoginBtn" Content="登 录" Height="42" Margin="0,24,0,0" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="LoginBtn_Click"/>
+                <Button x:Name="LoginBtn" Content="登 录" Height="36" Margin="0,22,0,0" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="LoginBtn_Click"/>
                 <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Margin="0,10,0,0" MinHeight="18" FontSize="12"/>
-                <TextBlock Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextWrapping="Wrap" LineHeight="18" Margin="0,8,0,0"
+                <TextBlock Foreground="{DynamicResource TextSecondary}" FontSize="11" TextWrapping="Wrap" LineHeight="17" Margin="0,8,0,0"
                            Text="令牌以 Windows DPAPI 加密保存在本机；播放走原画直链，由本机 GPU 或 CPU 解码（NAS 零转码），进度写回飞牛影视。"/>
             </StackPanel>
         </Border>
